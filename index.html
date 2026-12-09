@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Essensplan"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>Essensplan Winter</title>
+<meta name="claude:search" content="Persönlicher Essens- und Einkaufsplaner für sieben Winterwochen mit zwei proteinreichen Mahlzeiten pro Tag, glutenfrei und ohne Milchprodukte. Zeigt Tagesplan, Rezepte mit Nährwerten und Zubereitung, Einkaufslisten pro Einkaufstag, Kalender-Erinnerungen und einen Fortschritts-Tracker mit einem Bild, das sich Tag für Tag zusammensetzt. Ähnlich einer Meal-Prep- oder Diät-App.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, praktisch, wie ein gut geführtes Küchenbuch.
+   IDEA: Küchentafel + Puzzle: jeder geschaffte Tag legt ein Teil.
+   PICTURE: heutige Teller als Illustration, Puzzle-Landschaft im Fortschritt.
+   COLOUR and TYPE: Tannengrün dominant, Weiß, Akzent Tomatenrot; Sora + Inter.
+   LAYOUT: Tab-Leiste, darunter eine Spalte, auf breiten Schirmen zwei. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a15);--ink:light-dark(#13201a,#e7efe9);--mut:light-dark(#5b6b62,#9db1a5);--g:light-dark(#1f4d3a,#7cc4a0);--g2:light-dark(#e6f0ea,#18291f);--line:light-dark(#d7e2db,#26392e);--acc:light-dark(#d9452b,#ff7a5c);--card:light-dark(#f6f9f7,#15241c);--plate:light-dark(#ffffff,#22342a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:18px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.small{font-size:13px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.btn.pri{background:var(--g);color:var(--bg);border-color:var(--g);font-weight:600}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding-top:env(safe-area-inset-top);background:var(--g);color:light-dark(#fff,#0f1a15)}
+header .band{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-bottom:0}
+header h1{font-size:clamp(26px,4vw,40px)}
+header p{margin:4px 0 0;opacity:.85}
+nav{display:flex;gap:4px;overflow-x:auto;width:100%;margin-top:8px;scrollbar-width:none}
+@media(max-width:600px){header{position:sticky;top:0;z-index:5}header .band{padding-top:10px}header h1{font-size:20px}header p{display:none}nav a{padding:10px 12px}}
+nav a{flex:none;color:inherit;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+#sync{font-size:13px;opacity:.85}
+</style>
+<header><div class="band">
+ <div><h1>Essensplan 14.12. – 29.01.</h1><p>Frühstück + 2 Mahlzeiten · glutenfrei · ohne Milcheiweiß · Rewe/Edeka</p></div>
+ <div id="sync">Wird geladen …</div>
+ <nav id="nav">
+  <a href="#heute">Heute</a><a href="#woche">Woche</a><a href="#einkauf">Einkauf</a><a href="#rezepte">Rezepte</a><a href="#fortschritt">Fortschritt</a><a href="#einstellungen">Einstellungen</a>
+ </nav>
+</div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.daybar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.daybar h2{flex:1 1 260px}
+@media(max-width:600px){.daybar h2{order:-1;flex-basis:100%;font-size:22px}}
+.iconb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:20px;line-height:1}
+.banner{background:light-dark(#fde9e4,#3a1d16);border-left:4px solid var(--acc);padding:12px 16px;border-radius:8px;margin-bottom:18px}
+.supp{border:2px solid var(--g);border-radius:16px;padding:14px 18px;margin-bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:center}
+.supp h3{grid-column:1/-1}
+@media(max-width:520px){.supp{grid-template-columns:1fr}}
+.meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start}
+.meal svg.plate{width:150px;height:150px}
+.meal .tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--g2);color:var(--g);font-weight:600;margin-right:6px}
+.meal h3{margin:8px 0 6px}
+.macros{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:6px 0 12px}
+.macros b{font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--g);background:var(--bg);font-weight:600;width:100%;justify-content:center}
+.chk.done{background:var(--g);color:var(--bg)}
+.row2{display:flex;gap:8px;flex-wrap:wrap}.row2>*{flex:1 1 140px}
+@media(max-width:520px){.meal{grid-template-columns:1fr;justify-items:start}.meal svg.plate{width:120px;height:120px}}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px;margin-top:22px}
+.box{border:1px solid var(--line);border-radius:16px;padding:18px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar .tr{height:12px;border-radius:6px;background:var(--g2);overflow:hidden;position:relative}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--g);border-radius:6px}
+.bar .tr i.low{background:var(--acc)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<section class="view band" id="v-heute">
+ <div class="daybar"><button class="iconb" id="prev" aria-label="Vorheriger Tag">‹</button><h2 id="dtitle"></h2><button class="iconb" id="next" aria-label="Nächster Tag">›</button><button class="btn" id="today">Heute</button></div>
+ <div id="dbanner"></div>
+ <div class="supp" id="dsup"></div>
+ <div class="meals" id="dmeals"></div>
+ <div class="tot">
+  <div class="box"><h3>Makros des Tages</h3><div id="dmac"></div><p class="mut small">Inkl. Frühstück. Ziel: 2871 kcal · 220 g Protein · 310 g KH · 75 g Fett. Abweichungen sind eingeplant.</p></div>
+  <div class="box"><h3>Mikronährstoffe</h3><div id="dmic"></div><p class="mut small">Näherungswerte aus Durchschnittsdaten je 100 g; Verluste beim Kochen nicht abgezogen. Referenz: DGE, gerundet.</p></div>
+ </div>
+</section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;min-width:1080px}
+.wd{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.wd.isdone{border-color:var(--g);box-shadow:inset 0 0 0 2px var(--g)}
+.wd h3{font-size:15px}.wd select{width:100%;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;padding:4px}
+.wd .k{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.wd .shop{font-size:13px;color:var(--acc);font-weight:600}
+@media(max-width:700px){.week{grid-template-columns:1fr;min-width:0}}
+.wnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.wnav h2{flex:1 1 240px}
+</style>
+<section class="view band" id="v-woche">
+ <div class="wnav"><button class="iconb" id="wprev" aria-label="Vorherige Woche">‹</button><h2 id="wtitle"></h2><button class="iconb" id="wnext" aria-label="Nächste Woche">›</button></div>
+ <p class="mut">Mahlzeit tauschen: Rezept im Auswahlfeld ändern. Einkaufslisten und Erinnerungen passen sich an.</p>
+ <div class="scroll"><div class="week" id="wgrid"></div></div>
+ <div class="box" style="margin-top:16px"><h3>Wochenschnitt</h3><div id="wavg"></div></div>
+</section>
+
+<style>
+.trips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.trips button{flex:none;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;text-align:left;font-size:14px}
+.trips button[aria-pressed=true]{background:var(--g);color:var(--bg);border-color:var(--g)}
+.cat{margin:18px 0 6px;font-size:16px;color:var(--g)}
+.item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:48px}
+.item input{width:22px;height:22px;accent-color:var(--g);justify-self:center}
+.item .q{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;text-align:right}
+.item.got .nm{text-decoration:line-through;color:var(--mut)}
+.item .for{display:block;font-size:13px;color:var(--mut)}
+.shopgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+@media(max-width:800px){.shopgrid{grid-template-columns:1fr}}
+.tips li{margin:6px 0}
+</style>
+<section class="view band" id="v-einkauf">
+ <h2>Einkaufslisten</h2>
+ <p class="mut">Ein Einkauf deckt alle Tage bis zum nächsten Einkaufstag. Mengen in Gramm (Dosen: Abtropfgewicht). Packungsgrößen unterscheiden sich je Markt – runde auf die nächste Packung auf.</p>
+ <div class="trips" id="trips"></div>
+ <div class="shopgrid">
+  <div><h3 id="triptitle"></h3><div id="triplist"></div></div>
+  <div class="box"><h3>Schnell und günstig</h3><ul class="tips small">
+   <li>Liste ist nach Marktbereichen sortiert: einmal durchlaufen, nicht zurück.</li>
+   <li>Eigenmarken (z. B. ja!, gut &amp; günstig) sind meist günstiger; bei verarbeiteten Produkten auf „glutenfrei“ bzw. die Zutatenliste achten.</li>
+   <li>Trockenwaren (Reis, Linsen, Öl, Kerne) vor dem Einkauf zu Hause prüfen – oft noch vorrätig.</li>
+   <li>Fleisch für Tag 3+ nach dem Einkauf einfrieren und am Vorabend in den Kühlschrank legen.</li>
+   <li>TK-Gemüse und TK-Fisch sind saisonunabhängig günstig und nährstoffstabil.</li>
+  </ul>
+  <h3 style="margin-top:16px">Gewürze &amp; Vorrat</h3><p class="small" id="vorrat"></p>
+  <button class="btn" id="copylist" style="margin-top:8px">Liste kopieren</button> <span class="small mut" id="copymsg"></span>
+  </div>
+ </div>
+</section>
+
+<style>
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.filters button{min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg)}
+.filters button[aria-pressed=true]{background:var(--g);color:var(--bg);border-color:var(--g)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.rc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;text-align:left;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;min-height:110px}
+.rc svg{width:84px;height:84px}.rc b{display:block;font-size:15px;line-height:1.3}.rc span{font-size:13px;color:var(--mut)}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(860px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dlg{padding:clamp(16px,3vw,28px)}
+.dhead{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:center}
+.dhead svg{width:200px;height:200px}
+@media(max-width:600px){.dhead{grid-template-columns:1fr}.dhead svg{width:150px;height:150px}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;margin-top:18px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.ing{list-style:none;padding:0;margin:8px 0}.ing li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.ing li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ing .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;border:1px solid #0002}
+ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
+.close{position:sticky;top:0;float:right;margin:10px}
+</style>
+<section class="view band" id="v-rezepte">
+ <h2>Rezepte</h2>
+ <div class="filters" id="filters"></div>
+ <div class="rgrid" id="rgrid"></div>
+ <div class="box" style="margin-top:20px"><h3>Hinweise zur Verträglichkeit</h3><p class="small">Alle Rezepte enthalten keine der ab 14.12. ausgeschlossenen Zutaten. Kritisch sind versteckte Quellen: Brühe, Currypulver, Senf, Tamari, Sojaschnetzel und Linsennudeln nur mit Kennzeichnung „glutenfrei“ kaufen. Normale Sojasoße enthält Weizen – nur Tamari (glutenfrei) verwenden. Kein Apfelessig. Soja ist auf deiner Liste nicht ausgeschlossen und wird deshalb als Protein- und Calciumquelle genutzt.</p></div>
+</section>
+<dialog id="dlg"></dialog>
+
+<style>
+.prog{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.prog{grid-template-columns:1fr}}
+.puz{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#1b2a3a}
+.puz svg{display:block;width:100%;height:auto}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-family:Sora,sans-serif;font-size:clamp(24px,3vw,32px);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mut)}
+.fig{position:relative;min-height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.wform{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.wform input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px 10px;width:9em}
+.tile{transition:opacity .9s ease}
+.tile.new{animation:pop 1.4s ease}
+@keyframes pop{0%{opacity:1}60%{opacity:1}100%{opacity:0}}
+</style>
+<section class="view band" id="v-fortschritt">
+ <h2>Fortschritt</h2>
+ <p class="mut">Jeder vollständig geschaffte Tag (Vitamin D, Creatin, Frühstück und beide Mahlzeiten, an Einkaufstagen auch der Einkauf) legt ein Teil des Bildes frei. Am 29.01. ist es komplett.</p>
+ <div class="prog">
+  <div class="puz" id="puz"></div>
+  <div>
+   <div class="stats" id="stats"></div>
+   <div class="box"><h3>Gewicht (optional)</h3>
+    <div class="wform"><input type="date" id="wdate" aria-label="Datum"><input type="number" step="0.1" min="30" max="250" id="wkg" placeholder="kg" aria-label="Gewicht in kg"><button class="btn pri" id="wadd">Eintragen</button></div>
+    <div class="fig" id="wfig"><svg id="wsvg" role="img" aria-label="Gewichtsverlauf"></svg></div>
+    <div id="wlist" class="small mut"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.wdays{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wdays label{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:10px}
+.fld{display:grid;grid-template-columns:minmax(0,1fr) 8em;gap:10px;align-items:center;margin:8px 0}
+.fld input,.fld select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px 10px}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px}
+</style>
+<section class="view band" id="v-einstellungen">
+ <h2>Einstellungen &amp; Erinnerungen</h2>
+ <div class="set" style="margin-top:16px">
+  <div class="box"><h3>Einkaufstage</h3><div class="wdays" id="sdays"></div>
+   <p class="small mut">Standard: Montag, Mittwoch, Freitag – so deckt jeder Einkauf 2–3 Tage.</p>
+   <div class="fld"><label for="tshop">Uhrzeit Einkauf</label><input type="time" id="tshop"></div>
+  </div>
+  <div class="box"><h3>Essenszeiten</h3>
+   <div class="fld"><label for="tsup">Vitamin D &amp; Creatin um</label><input type="time" id="tsup"></div>
+   <div class="fld"><label for="tm0">Frühstück um</label><input type="time" id="tm0"></div>
+   <div class="fld"><label for="tm1">Mahlzeit 1 fertig um</label><input type="time" id="tm1"></div>
+   <div class="fld"><label for="tm2">Mahlzeit 2 fertig um</label><input type="time" id="tm2"></div>
+   <p class="small mut">Die Koch-Erinnerung kommt so früh, wie das Rezept Zeit braucht.</p>
+   <div class="fld"><label for="sex">Referenzwerte Mikronährstoffe</label><select id="sex"><option value="m">Mann</option><option value="f">Frau</option></select></div>
+  </div>
+  <div class="box"><h3>Sicherung</h3>
+   <p class="small">Dein Fortschritt liegt nur auf diesem iPhone. Ab und zu sichern (z. B. in die Dateien-App oder per Mail an dich).</p>
+   <div class="row2"><button class="btn pri" id="bexp">Sicherung speichern</button><button class="btn" id="bimp">Sicherung laden</button></div>
+   <button class="btn" id="bcopy" style="margin-top:8px">Sicherung als Text kopieren</button>
+   <input type="file" id="bfile" accept=".json,application/json" hidden>
+  </div>
+  <div class="box"><h3>Erinnerungen in deinen Kalender</h3>
+   <p class="small">Erzeugt eine Kalenderdatei (.ics) mit allen Einkaufsterminen (inkl. Einkaufsliste), der täglichen Erinnerung an Vitamin D und Creatin und allen Koch-Terminen bis 29.01. Auf dem Handy importieren, dann erinnert dein Kalender – auch wenn diese Seite geschlossen ist.</p>
+   <button class="btn pri" id="ics">Kalenderdatei herunterladen</button>
+   <p class="small mut" id="icsmsg"></p>
+   <details><summary class="small">Download geht nicht? Text kopieren</summary><p class="small">Text in eine Datei „essensplan.ics“ speichern und öffnen.</p><button class="btn" id="icscopy">Text kopieren</button><textarea id="icstext" readonly></textarea></details>
+  </div>
+ </div>
+</section>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--g);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:9"></div>
+<dialog id="reward"></dialog>
+
+<script>
+// Naehrwerte je 100 g (roh bzw. wie gekauft). Naeherungswerte (USDA/BLS-Groessenordnung, gerundet).
+// Felder: n=Name, c=Kategorie, col=Farbe, pc=g pro Stueck (optional), v=[kcal,P,KH,F,Ballast,VitC,Fe,Ca,Mg,K,Zn,Folat,VitA,B12,VitD]
+const ING = {
+  haehnchen:{n:"Hähnchenbrustfilet",c:"ff",col:"#f2d1b3",v:[110,23,0,1.5,0,0,0.4,5,28,330,0.7,4,5,0.3,0.1]},
+  pute:{n:"Putenbrustfilet",c:"ff",col:"#f0d6bd",v:[105,24,0,1,0,0,0.7,8,30,330,1.2,7,0,0.5,0.1]},
+  rinderhack:{n:"Rinderhack (mager, ~5 % Fett)",c:"ff",col:"#8a4b3a",v:[130,21,0,5,0,0,2.2,10,21,320,5,6,0,2.2,0.1]},
+  rind:{n:"Rinderhüfte / Minutensteak",c:"ff",col:"#7d3b2e",v:[115,22,0,3,0,0,2.3,5,24,350,4.5,5,0,2,0.1]},
+  lachs:{n:"Lachsfilet (TK)",c:"tk",col:"#f08a5d",v:[200,20,0,13,0,0,0.3,10,27,360,0.4,26,15,3.2,10]},
+  seelachs:{n:"Alaska-Seelachsfilet (TK, natur)",c:"tk",col:"#f4efe6",v:[75,17,0,0.8,0,0,0.5,15,30,350,0.4,4,10,3,1]},
+  thunfisch:{n:"Thunfisch im eigenen Saft (Abtropfgewicht)",c:"tr",col:"#c99a86",v:[110,25,0,1,0,0,1.3,10,27,240,0.7,4,20,2.5,2]},
+  eier:{n:"Eier (Größe M)",c:"kr",col:"#f7c948",pc:60,v:[140,12.5,0.7,9.5,0,0,1.8,55,12,140,1.3,47,160,0.9,2]},
+  tofu:{n:"Tofu natur",c:"kr",col:"#efe6cf",v:[120,13,1.5,7,0.5,0,2.5,150,50,150,1.2,20,0,0,0]},
+  tempeh:{n:"Tempeh",c:"kr",col:"#c8a56a",v:[195,19,8,10,5,0,2.7,110,80,410,1.1,24,0,0,0]},
+  soja:{n:"Sojaschnetzel (fein, trocken)",c:"tr",col:"#b98d5c",v:[330,50,15,1.5,17,0,9,250,280,2000,4.5,300,0,0,0]},
+  sojaj:{n:"Soja-Joghurt natur (mit Calcium)",c:"kr",col:"#f6f1e7",v:[50,4,2,2.3,1,0,0.6,120,20,150,0.4,10,0,0.38,0.75]},
+  sojad:{n:"Sojadrink ungesüßt (mit Calcium)",c:"kr",col:"#f6f1e7",v:[40,3.3,0.5,1.8,0.5,0,0.4,120,15,120,0.3,10,0,0.38,0.75]},
+  linsenrot:{n:"Rote Linsen (trocken)",c:"tr",col:"#e07b39",v:[340,24,50,1.5,11,0,7,50,90,600,3.6,200,2,0,0]},
+  beluga:{n:"Beluga-Linsen (trocken)",c:"tr",col:"#3b3532",v:[330,25,50,1.5,15,0,7.5,55,110,800,3.5,400,0,0,0]},
+  kichererbsen:{n:"Kichererbsen (Dose, Abtropfgewicht)",c:"tr",col:"#e2c48d",v:[120,7,15,2.5,6,0,1.3,40,25,140,1,50,0,0,0]},
+  kidney:{n:"Kidneybohnen (Dose, Abtropfgewicht)",c:"tr",col:"#8c2f2f",v:[105,7,14,0.5,6,0,1.8,35,30,300,0.8,50,0,0,0]},
+  edamame:{n:"Edamame geschält (TK)",c:"tk",col:"#7fb24a",v:[125,12,7,5.5,5,6,2.3,63,64,436,1.4,311,9,0,0]},
+  linsennudeln:{n:"Nudeln aus roten Linsen (trocken)",c:"tr",col:"#e89a5b",v:[340,25,49,2,9,0,6,40,90,700,3,100,0,0,0]},
+  reis:{n:"Basmatireis (trocken)",c:"tr",col:"#fbf7ee",v:[350,7.5,78,0.7,1.3,0,0.8,10,25,115,1.1,8,0,0,0]},
+  quinoa:{n:"Quinoa (trocken)",c:"tr",col:"#e9dcb8",v:[365,14,64,6,7,0,4.6,47,197,563,3.1,184,1,0,0]},
+  buchweizen:{n:"Buchweizen (trocken)",c:"tr",col:"#a77b4f",v:[340,12,71,3,10,0,2.2,18,230,460,2.4,30,0,0,0]},
+  hirse:{n:"Hirse (trocken)",c:"tr",col:"#f1d98a",v:[360,11,69,4,4,0,3,8,114,195,1.7,85,0,0,0]},
+  polenta:{n:"Polenta / Maisgrieß (trocken)",c:"tr",col:"#f5c842",v:[360,8,77,1.2,4,0,1.2,5,35,140,0.7,30,10,0,0]},
+  reisnudeln:{n:"Reisnudeln (trocken)",c:"tr",col:"#f8f3e6",v:[360,6,80,0.6,1.6,0,0.7,18,12,30,0.7,3,0,0,0]},
+  kartoffeln:{n:"Kartoffeln (festkochend)",c:"og",col:"#e8c77a",v:[75,2,15.5,0.1,2,17,0.5,8,22,420,0.3,15,0,0,0]},
+  suesskartoffel:{n:"Süßkartoffeln",c:"og",col:"#e8833a",v:[86,1.6,20,0.1,3,2.4,0.6,30,25,337,0.3,11,709,0,0]},
+  gruenkohl:{n:"Grünkohl (TK oder frisch)",c:"tk",col:"#3f6b2a",v:[45,4.3,2.5,0.9,4.2,105,1.9,210,31,450,0.4,187,500,0,0]},
+  rotkohl:{n:"Rotkohl (frisch)",c:"og",col:"#7b2d5b",v:[30,1.5,5,0.2,2.5,50,0.5,35,16,240,0.2,30,5,0,0]},
+  weisskohl:{n:"Weißkohl / Spitzkohl",c:"og",col:"#d9e5b5",v:[27,1.3,4.5,0.1,3,45,0.4,45,12,230,0.2,40,5,0,0]},
+  rosenkohl:{n:"Rosenkohl",c:"og",col:"#6b9a3a",v:[43,3.4,4.5,0.3,4,85,1.1,31,20,400,0.4,100,40,0,0]},
+  brokkoli:{n:"Brokkoli (TK)",c:"tk",col:"#3e7d3a",v:[35,3,3,0.4,3,75,0.7,50,21,320,0.4,63,30,0,0]},
+  spinat:{n:"Blattspinat (TK)",c:"tk",col:"#2f5a26",v:[25,2.8,1,0.4,2.5,25,2.5,120,60,450,0.6,145,470,0,0]},
+  feldsalat:{n:"Feldsalat",c:"og",col:"#4f8a2b",v:[20,1.8,1,0.4,1.5,35,2,35,13,420,0.5,145,600,0,0]},
+  moehren:{n:"Möhren",c:"og",col:"#f08a24",v:[40,0.9,7.5,0.2,3,6,0.3,33,12,320,0.24,19,830,0,0]},
+  lauch:{n:"Lauch",c:"og",col:"#a6c46a",v:[30,2,3.5,0.3,2.3,25,1.5,60,28,220,0.12,64,80,0,0]},
+  zwiebel:{n:"Zwiebeln",c:"og",col:"#e9d6b0",pc:80,v:[35,1.2,7,0.1,1.8,7,0.2,23,10,146,0.2,19,0,0,0]},
+  champignons:{n:"Champignons",c:"og",col:"#d8c3a5",v:[22,3,0.5,0.3,2,2,0.5,5,10,390,0.5,20,0,0,0.2]},
+  rotebete:{n:"Rote Bete (vorgegart, vakuumiert)",c:"og",col:"#8e1b3f",v:[45,1.7,8.5,0.1,2.3,4,0.8,16,23,300,0.35,80,0,0,0]},
+  kuerbis:{n:"Hokkaido-Kürbis",c:"og",col:"#ef8b2c",v:[50,1.5,10,0.3,2.5,15,0.8,20,15,340,0.3,25,400,0,0]},
+  pastinake:{n:"Pastinaken",c:"og",col:"#efe3c2",v:[60,1.3,12,0.4,4.5,17,0.6,36,29,375,0.6,67,0,0,0]},
+  sellerie:{n:"Knollensellerie",c:"og",col:"#e7e0c4",v:[25,1.5,2.5,0.3,4,8,0.5,50,12,320,0.3,7,0,0,0]},
+  erbsen:{n:"Erbsen (TK)",c:"tk",col:"#6fae3f",v:[75,5.5,11,0.4,5,20,1.5,25,30,250,1,60,30,0,0]},
+  sauerkraut:{n:"Sauerkraut",c:"tr",col:"#e6dfa8",v:[20,1.5,1,0.3,2.5,15,0.5,40,13,170,0.2,20,0,0,0]},
+  passata:{n:"Passierte Tomaten",c:"tr",col:"#c0392b",v:[35,1.4,6,0.2,1.5,10,0.6,15,15,300,0.2,10,30,0,0]},
+  tomatenmark:{n:"Tomatenmark",c:"tr",col:"#a93226",v:[80,4,13,0.5,4,20,3,35,40,1000,0.6,12,75,0,0]},
+  knoblauch:{n:"Knoblauch (Zehen)",c:"og",col:"#f3efe4",pc:4,v:[150,6,30,0.5,2,30,1.7,180,25,400,1.2,3,0,0,0]},
+  ingwer:{n:"Ingwer",c:"og",col:"#e3c07a",v:[80,1.8,16,0.8,2,5,0.6,16,43,415,0.3,11,0,0,0]},
+  orange:{n:"Orangen",c:"og",col:"#f39c12",pc:150,v:[47,1,9,0.2,2,50,0.1,40,10,180,0.1,30,10,0,0]},
+  mandarine:{n:"Mandarinen / Clementinen",c:"og",col:"#f5a623",pc:70,v:[50,0.8,11,0.3,1.8,27,0.15,37,12,166,0.07,16,34,0,0]},
+  beeren:{n:"Beerenmischung (TK)",c:"tk",col:"#5b2a6e",v:[50,1,9,0.5,4,20,0.5,18,15,120,0.3,15,3,0,0]},
+  granatapfel:{n:"Granatapfel (Kerne)",c:"og",col:"#b3122e",pc:150,v:[83,1.7,17,1.2,4,10,0.3,10,12,236,0.35,38,0,0,0]},
+  zitrone:{n:"Zitronen",c:"og",col:"#f4e04d",pc:40,v:[30,0.7,6,0.3,1,50,0.3,25,8,140,0.1,11,1,0,0]},
+  rapsoel:{n:"Rapsöl",c:"ow",col:"#e8c547",v:[884,0,0,100,0,0,0,0,0,0,0,0,0,0,0]},
+  olivenoel:{n:"Olivenöl",c:"ow",col:"#b5a642",v:[884,0,0,100,0,0,0.6,1,0,1,0,0,0,0,0]},
+  walnuesse:{n:"Walnusskerne",c:"tr",col:"#9c6b3e",v:[654,15,7,65,6.7,1,2.9,98,158,441,3.1,98,1,0,0]},
+  kuerbiskerne:{n:"Kürbiskerne",c:"tr",col:"#3d5a2a",v:[560,30,5,49,6,2,8.8,46,550,800,7.8,58,1,0,0]},
+  leinsamen:{n:"Leinsamen (geschrotet)",c:"tr",col:"#8b5a2b",v:[530,18,1.6,42,27,0.6,5.7,255,392,813,4.3,87,0,0,0]},
+  sonnenblumenkerne:{n:"Sonnenblumenkerne",c:"tr",col:"#bfae8e",v:[585,21,11,51,8.6,1.4,5,78,325,645,5,227,3,0,0]},
+  tamari:{n:"Tamari (glutenfreie Sojasoße)",c:"ow",col:"#3a2418",v:[60,10,5,0.1,0.8,0,2.4,20,40,210,0.4,18,0,0,0]},
+  senf:{n:"Senf (glutenfrei)",c:"ow",col:"#d4a017",v:[90,5,5,5,3,1,1.5,60,50,150,0.6,7,5,0,0]},
+  maisstaerke:{n:"Maisstärke",c:"tr",col:"#ffffff",v:[380,0.3,91,0.1,0.9,0,0.5,2,3,3,0.1,0,0,0,0]}
+};
+// Gewuerze/Brühe ohne nennenswerte Naehrwerte (Vorrat)
+const VORRAT = ["Salz, Pfeffer","Paprikapulver edelsüß","Currypulver (ohne Weizen-Zusatz)","Kreuzkümmel","Chiliflocken","Thymian, Majoran","Gemüsebrühe (glutenfrei gekennzeichnet)","Lorbeer, Wacholder, Nelken","Zimt"];
+
+// Rezepte: 1 Portion. t=Minuten, k=Typ
+const REC = [
+ {id:"r1",n:"Hähnchen-Reis-Pfanne mit Brokkoli und Möhren",k:"Fleisch",t:25,
+  z:[["haehnchen",400],["reis",150],["brokkoli",250],["moehren",150],["rapsoel",9],["tamari",20],["knoblauch",8],["ingwer",10],["mandarine",210]],
+  s:["Reis mit doppelter Menge Wasser und Salz aufsetzen, 12 min köcheln, 5 min quellen lassen.","Hähnchen in Streifen, Möhren in dünne Scheiben schneiden; Knoblauch und Ingwer fein hacken.","Öl stark erhitzen, Hähnchen 5–6 min rundum braten.","Möhren und Brokkoli dazu, 5 min mitbraten, dann Knoblauch, Ingwer und Tamari 1 min mitschwenken.","Mit Reis anrichten. Mandarinen als Nachtisch."]},
+ {id:"r2",n:"Rinderhack-Bolognese mit Linsennudeln",k:"Fleisch",t:25,
+  z:[["rinderhack",300],["linsennudeln",175],["passata",350],["tomatenmark",25],["moehren",120],["zwiebel",80],["knoblauch",8],["olivenoel",7],["feldsalat",60],["orange",150]],
+  s:["Zwiebel, Knoblauch und Möhren fein würfeln (oder raspeln).","Öl erhitzen, Hack krümelig braten (5 min), Gemüse 3 min mitbraten, Tomatenmark kurz anrösten.","Passata dazu, mit Salz, Pfeffer, Thymian würzen, 10 min köcheln.","Linsennudeln nach Packungsangabe kochen (meist 6–8 min, nicht zu lange).","Mit Feldsalat servieren. Orange als Nachtisch."]},
+ {id:"r3",n:"Lachs mit Ofenkartoffeln und Rosenkohl",k:"Fisch",t:30,
+  z:[["lachs",250],["kartoffeln",650],["rosenkohl",300],["olivenoel",8],["zitrone",40],["orange",150]],
+  s:["Ofen auf 220 °C (Umluft 200 °C) vorheizen.","Kartoffeln vierteln, Rosenkohl halbieren, mit Öl, Salz, Pfeffer auf dem Blech mischen, 15 min backen.","Lachs (aufgetaut) dazulegen, salzen, 12–15 min mitbacken.","Mit Zitrone beträufeln.","Orange als Nachtisch."]},
+ {id:"r4",n:"Putengeschnetzeltes mit Champignons, Lauch und Reis",k:"Fleisch",t:25,
+  z:[["pute",400],["champignons",250],["lauch",150],["reis",150],["sojad",150],["maisstaerke",8],["rapsoel",9],["senf",10],["orange",150]],
+  s:["Reis wie gewohnt kochen.","Pute in Streifen, Champignons in Scheiben, Lauch in Ringe schneiden.","Pute in Öl 5 min scharf anbraten, herausnehmen.","Pilze und Lauch 5 min braten, Sojadrink mit Maisstärke und Senf verrühren, angießen, aufkochen.","Fleisch zurück in die Soße, würzen (Paprika, Pfeffer). Mit Reis servieren, Orange als Nachtisch."]},
+ {id:"r5",n:"Tofu-Kichererbsen-Curry mit Spinat und Reis",k:"Vegan",t:25,
+  z:[["tofu",400],["kichererbsen",240],["spinat",250],["passata",250],["zwiebel",80],["knoblauch",8],["ingwer",10],["reis",110],["rapsoel",7],["kuerbiskerne",20]],
+  s:["Reis kochen.","Tofu gut ausdrücken, würfeln, in Öl 6–8 min goldbraun braten, herausnehmen.","Zwiebel, Knoblauch, Ingwer anschwitzen, 1–2 TL Currypulver 30 s mitrösten.","Passata, Kichererbsen und Spinat (gefroren) dazu, 8 min köcheln.","Tofu unterheben, mit Kürbiskernen bestreuen, mit Reis servieren."]},
+ {id:"r6",n:"Kartoffel-Tofu-Ei-Pfanne mit Spinat und Feldsalat",k:"Vegetarisch",t:25,
+  z:[["kartoffeln",550],["eier",240],["tofu",250],["spinat",150],["zwiebel",60],["rapsoel",8],["feldsalat",60],["granatapfel",100]],
+  s:["Kartoffeln würfeln (1 cm), in Öl mit Deckel 10 min braten, dann offen 5 min knusprig.","Zwiebel und zerbröselten Tofu dazu, 3 min braten, mit Paprika, Salz würzen.","Spinat dazugeben und zusammenfallen lassen.","Eier verquirlen, drübergießen und stocken lassen.","Mit Feldsalat und Granatapfelkernen servieren."]},
+ {id:"r7",n:"Grünkohl mit Pute und Salzkartoffeln",k:"Fleisch",t:30,
+  z:[["gruenkohl",300],["pute",400],["kartoffeln",600],["zwiebel",80],["senf",15],["rapsoel",7],["mandarine",140]],
+  s:["Kartoffeln schälen, in Salzwasser 20 min kochen.","Zwiebel würfeln, in der Hälfte des Öls glasig dünsten, Grünkohl dazu, mit 100 ml Brühe 15 min schmoren, mit Senf, Pfeffer, Muskat würzen.","Pute in Medaillons schneiden, im restlichen Öl 3–4 min je Seite braten.","Alles zusammen anrichten. Mandarinen als Nachtisch."]},
+ {id:"r8",n:"Rindfleischstreifen mit Rotkohl und Kartoffelstampf",k:"Fleisch",t:30,
+  z:[["rind",350],["rotkohl",300],["kartoffeln",650],["sojad",120],["zwiebel",60],["rapsoel",9],["orange",150]],
+  s:["Kartoffeln schälen, 20 min kochen.","Rotkohl fein hobeln, mit Zwiebel in Öl anbraten, 100 ml Wasser, Saft einer halben Orange, Lorbeer, Nelke; 15 min schmoren.","Rindfleisch in Streifen, sehr heiß 2–3 min braten, salzen.","Kartoffeln mit warmem Sojadrink, Salz, Muskat stampfen.","Anrichten, restliche Orange als Nachtisch."]},
+ {id:"r9",n:"Warmer Beluga-Linsen-Salat mit Tempeh und Roter Bete",k:"Vegan",t:25,
+  z:[["beluga",170],["tempeh",220],["rotebete",200],["feldsalat",80],["walnuesse",20],["olivenoel",7],["senf",10],["zwiebel",40],["mandarine",140]],
+  s:["Linsen in ungesalzenem Wasser 20 min garen, abgießen.","Tempeh in Würfel schneiden, in der Hälfte des Öls knusprig braten, mit etwas Tamari ablöschen (optional).","Rote Bete würfeln, Zwiebel fein hacken.","Dressing: restliches Öl, Senf, Salz, Pfeffer, 2 EL Wasser (Essig: kein Apfelessig – Weißwein- oder Branntweinessig).","Linsen, Rote Bete, Tempeh mischen, auf Feldsalat geben, Walnüsse darüber. Mandarinen als Nachtisch."]},
+ {id:"r10",n:"Seelachs mit Kartoffeln, Möhren und Erbsen",k:"Fisch",t:25,
+  z:[["seelachs",400],["kartoffeln",650],["moehren",200],["erbsen",150],["rapsoel",9],["zitrone",40],["mandarine",140]],
+  s:["Kartoffeln 20 min kochen.","Möhren in Scheiben 8 min in wenig Wasser dünsten, Erbsen die letzten 3 min dazu.","Seelachs (aufgetaut, trocken tupfen) salzen, in Öl 3–4 min je Seite braten.","Mit Zitrone servieren.","Mandarinen als Nachtisch."]},
+ {id:"r11",n:"Chili sin Carne mit Sojaschnetzeln und Reis",k:"Vegan",t:25,
+  z:[["soja",110],["kidney",240],["passata",350],["tomatenmark",25],["zwiebel",80],["knoblauch",8],["moehren",100],["reis",110],["rapsoel",7],["orange",150]],
+  s:["Sojaschnetzel 10 min in heißer Gemüsebrühe einweichen, gut ausdrücken.","Reis kochen.","Zwiebel, Knoblauch, Möhren würfeln, in Öl anbraten, Schnetzel 4 min mitbraten, Tomatenmark anrösten.","Passata, Kidneybohnen, Kreuzkümmel, Paprika, Chili dazu, 10 min köcheln.","Mit Reis servieren, Orange als Nachtisch."]},
+ {id:"r12",n:"Hähnchen-Kürbis-Quinoa-Bowl",k:"Fleisch",t:30,
+  z:[["haehnchen",350],["kuerbis",300],["quinoa",140],["feldsalat",60],["kuerbiskerne",20],["olivenoel",7],["zitrone",20],["granatapfel",100]],
+  s:["Ofen auf 220 °C. Kürbis (mit Schale) in Spalten, mit der Hälfte des Öls und Salz 20 min backen.","Quinoa heiß abspülen, mit doppelter Menge Wasser 15 min köcheln.","Hähnchen in Streifen in restlichem Öl 6 min braten, würzen.","Bowl: Feldsalat, Quinoa, Kürbis, Hähnchen; Zitronensaft, Kürbiskerne und Granatapfel darüber."]},
+ {id:"r13",n:"Linsennudeln mit Thunfisch-Tomatensoße und Spinat",k:"Fisch",t:20,
+  z:[["linsennudeln",175],["thunfisch",280],["passata",300],["spinat",200],["zwiebel",60],["knoblauch",8],["olivenoel",7],["mandarine",140]],
+  s:["Linsennudeln kochen.","Zwiebel und Knoblauch in Öl anschwitzen, Passata und gefrorenen Spinat dazu, 8 min köcheln.","Thunfisch abtropfen, in die Soße geben, nur erwärmen; mit Chili, Salz würzen.","Mit den Nudeln mischen. Mandarinen als Nachtisch."]},
+ {id:"r14",n:"Krautpfanne mit Rinderhack und Buchweizen",k:"Fleisch",t:25,
+  z:[["rinderhack",350],["buchweizen",150],["weisskohl",350],["moehren",100],["zwiebel",60],["rapsoel",8],["tamari",15],["orange",150]],
+  s:["Buchweizen abspülen, mit doppelter Menge Wasser 12 min köcheln, quellen lassen.","Kohl in feine Streifen, Möhren raspeln, Zwiebel würfeln.","Hack in Öl krümelig braten, Zwiebel und Kohl dazu, 8–10 min braten, bis der Kohl weich ist.","Möhren, Kümmel, Paprika, Tamari dazu, Buchweizen unterheben. Orange als Nachtisch."]},
+ {id:"r15",n:"Tempeh-Hirse-Pfanne mit Lauch und Edamame",k:"Vegan",t:25,
+  z:[["tempeh",200],["hirse",130],["edamame",200],["lauch",150],["moehren",100],["rapsoel",7],["tamari",20],["ingwer",10],["orange",150]],
+  s:["Hirse heiß abspülen, mit doppelter Menge Wasser 10 min köcheln, 10 min quellen.","Tempeh würfeln, in Öl 5 min braten.","Lauch, Möhren und Ingwer dazu, 4 min braten, Edamame (gefroren) 3 min mitgaren.","Hirse und Tamari unterheben.","Orange als Nachtisch."]},
+ {id:"r16",n:"Ofen-Pute mit Süßkartoffeln und Rosenkohl",k:"Fleisch",t:30,
+  z:[["pute",400],["suesskartoffel",550],["rosenkohl",250],["rapsoel",9],["granatapfel",150]],
+  s:["Ofen auf 220 °C. Süßkartoffeln in Spalten, Rosenkohl halbieren, mit Öl und Salz 15 min backen.","Pute würzen (Paprika, Thymian), auf das Blech legen, 15 min mitbacken (Kerntemperatur 72 °C).","Granatapfelkerne als Nachtisch."]},
+ {id:"r17",n:"Shakshuka mit Kichererbsen und Polenta",k:"Vegetarisch",t:25,
+  z:[["eier",240],["kichererbsen",240],["passata",400],["spinat",100],["zwiebel",80],["knoblauch",8],["polenta",130],["olivenoel",8],["orange",150]],
+  s:["Polenta in 400 ml kochendes Salzwasser rühren, 5 min quellen lassen (Instant) bzw. nach Packung.","Zwiebel und Knoblauch in Öl anschwitzen, Kreuzkümmel und Paprika kurz mitrösten.","Passata, Kichererbsen und Spinat dazu, 5 min köcheln.","4 Mulden machen, Eier hineinschlagen, Deckel drauf, 6–8 min stocken lassen.","Mit Polenta servieren. Orange als Nachtisch."]},
+ {id:"r18",n:"Rote-Linsen-Dal mit Pastinaken und Reis",k:"Vegan",t:25,
+  z:[["linsenrot",130],["pastinake",200],["tofu",200],["spinat",150],["passata",200],["zwiebel",60],["ingwer",10],["reis",90],["rapsoel",7],["sonnenblumenkerne",20]],
+  s:["Reis kochen.","Zwiebel, Ingwer, Pastinaken (gewürfelt) in Öl anschwitzen, Curry und Kreuzkümmel 30 s mitrösten.","Linsen, Passata und 400 ml Brühe dazu, 12–15 min köcheln, bis die Linsen zerfallen.","Tofu würfeln und mit dem Spinat die letzten 4 min mitgaren.","Mit Reis und Sonnenblumenkernen servieren."]}
+];
+// Fruehstueck gegen 10 Uhr (klein, ohne Kochen)
+const FR = [
+ {id:"f1",n:"Soja-Joghurt mit Beeren und Leinsamen",k:"Frühstück",t:5,z:[["sojaj",300],["beeren",150],["leinsamen",15]],
+  s:["TK-Beeren am Vorabend in einer Dose in den Kühlschrank stellen (oder kurz in der Mikrowelle antauen).","Soja-Joghurt in eine Schale, Beeren und geschroteten Leinsamen darauf."]},
+ {id:"f2",n:"Soja-Joghurt mit Mandarinen und Kürbiskernen",k:"Frühstück",t:5,z:[["sojaj",300],["mandarine",140],["kuerbiskerne",20]],
+  s:["Mandarinen schälen und in Stücke teilen.","Mit Soja-Joghurt in eine Schale geben, Kürbiskerne darüberstreuen."]},
+ {id:"f3",n:"Soja-Joghurt mit Granatapfel und Walnüssen",k:"Frühstück",t:5,z:[["sojaj",300],["granatapfel",100],["walnuesse",15]],
+  s:["Granatapfelkerne auslösen (Rest im Kühlschrank 3–4 Tage haltbar).","Walnüsse grob brechen, mit den Kernen auf den Soja-Joghurt geben."]},
+ {id:"f4",n:"Soja-Joghurt mit Orange und Sonnenblumenkernen",k:"Frühstück",t:5,z:[["sojaj",300],["orange",150],["sonnenblumenkerne",15]],
+  s:["Orange filetieren oder würfeln.","Mit Soja-Joghurt und Sonnenblumenkernen in eine Schale geben."]}
+];
+// 14-Tage-Rotation: je Tag [Mahlzeit 1, Mahlzeit 2]
+const ROT = [["r1","r5"],["r2","r9"],["r7","r6"],["r12","r11"],["r8","r15"],["r3","r14"],["r10","r18"],
+             ["r4","r17"],["r13","r16"],["r1","r18"],["r14","r5"],["r16","r9"],["r2","r15"],["r12","r11"]];
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const addD=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"],WDL=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const fmt=k=>{const d=parse(k);return `${WD[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.`};
+const fmtL=k=>{const d=parse(k);return `${WDL[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.${d.getFullYear()}`};
+const START="2026-12-14",END="2027-01-29";
+const DAYS=[];for(let k=START;k<=END;k=addD(k,1))DAYS.push(k);
+const N=DAYS.length,COLS=8,ROWS=Math.ceil((N+1)/COLS),TILES=COLS*ROWS;
+const ORDER=(()=>{const a=[...Array(TILES).keys()];let s=20261214;for(let i=a.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
+const ALL=[...FR,...REC];const RB=Object.fromEntries(ALL.map(r=>[r.id,r]));
+const NUT={};for(const r of ALL){const t=Array(15).fill(0);for(const [i,g] of r.z)ING[i].v.forEach((x,k)=>t[k]+=x*g/100);NUT[r.id]=t}
+const TGT={kcal:2871,P:220,C:310,F:75};
+const MIC=[["Ballaststoffe",4,"g",30,30],["Vitamin C",5,"mg",110,95],["Eisen",6,"mg",11,15],["Calcium",7,"mg",1000,1000],["Magnesium",8,"mg",350,300],["Kalium",9,"mg",4000,4000],["Zink",10,"mg",14,8],["Folat",11,"µg",300,300],["Vitamin A",12,"µg",850,700],["Vitamin B12",13,"µg",4,4]];
+const CATS={og:"Obst & Gemüse",ff:"Fleisch",kr:"Kühlregal",tk:"Tiefkühl",tr:"Trockenwaren & Konserven",ow:"Öl, Soßen & Würze"};
+const CATORD=["og","ff","kr","tk","tr","ow"];
+
+const DEF=()=>({v:2,done:{},swaps:{},fr:{},shop:{},weights:[],set:{days:[1,3,5],tshop:"17:30",tm0:"10:00",tsup:"10:00",tm1:"13:00",tm2:"19:00",sex:"m"}});
+const merge=o=>{const d=DEF();o=o||{};const set={...d.set,...(o.set||{})};if((o.v||1)<2){set.days=[...new Set([...(set.days||[]),1])];set.tm0=set.tm0||"10:00"}return {...d,...o,v:2,set,fr:o.fr||{},done:o.done||{},swaps:o.swaps||{},shop:o.shop||{},weights:o.weights||[]}};
+let S=DEF();try{const c=localStorage.getItem("ep_state_v1");if(c)S=merge(JSON.parse(c))}catch(e){}
+let docRef=null,loaded=false,pend=false,tmr=null;
+const sync=t=>{$("#sync").textContent=t};
+const cache=()=>{try{localStorage.setItem("ep_state_v1",JSON.stringify(S))}catch(e){}};
+function save(){cache();sync("Auf diesem iPhone gespeichert");return;
+ clearTimeout(tmr);tmr=setTimeout(()=>{docRef.set(JSON.parse(JSON.stringify(S))).then(()=>{pend=false;sync("In deinem Konto gespeichert")}).catch(()=>sync("Speichern fehlgeschlagen – lokal gesichert"))},700)}
+sync("Auf diesem iPhone gespeichert");
+
+const meals=k=>S.swaps[k]||ROT[DAYS.indexOf(k)%ROT.length];
+const brk=k=>S.fr[k]||FR[DAYS.indexOf(k)%FR.length].id;
+const allM=k=>[brk(k),...meals(k)];
+const isShopDay=k=>S.set.days.includes(parse(k).getDay());
+function trips(){const out=[];let first=START;
+ for(let i=0;i<7&&!isShopDay(first);i++)first=addD(first,-1);
+ const starts=[];if(isShopDay(first))starts.push(first);
+ for(const k of DAYS)if(isShopDay(k)&&k!==first)starts.push(k);
+ if(!starts.length)starts.push(START);
+ starts.forEach((s,i)=>{const from=s<START?START:s;const nx=starts[i+1];const to=nx?addD(nx,-1):END;const cov=DAYS.filter(k=>k>=from&&k<=to);if(cov.length)out.push({date:s,days:cov})});
+ return out}
+const isDone=k=>{const d=S.done[k]||{};return !!(d.vd&&d.cr&&d.m0&&d.m1&&d.m2&&(!isShopDay(k)||d.shop))};
+function dayNut(k){const t=Array(15).fill(0);allM(k).forEach(id=>NUT[id].forEach((x,i)=>t[i]+=x));return t}
+function amt(id,g){const I=ING[id];if(I.pc){const n=Math.ceil(g/I.pc-0.15);return `${Math.max(1,n)} Stück`}
+ let r=g<100?Math.ceil(g/10)*10:Math.ceil(g/50)*50;return r>=1000?(r/1000).toLocaleString("de-DE")+" kg":r+" g"}
+
+function plate(r,sz){const dess=new Set(["orange","mandarine","beeren","granatapfel","sojaj","leinsamen"]),skip=new Set(["rapsoel","olivenoel","knoblauch","ingwer","zitrone","maisstaerke","tamari","senf"]);
+ let main=r.z.filter(([i])=>!dess.has(i)&&!skip.has(i)),de=r.z.filter(([i])=>dess.has(i));if(!main.length){main=de;de=[]}
+ const tot=main.reduce((s,[,g])=>s+Math.sqrt(g),0);let a=-Math.PI/2,p="";
+ for(const [i,g] of main){const da=Math.sqrt(g)/tot*Math.PI*2,a2=a+da,R=36,x1=50+R*Math.cos(a),y1=50+R*Math.sin(a),x2=50+R*Math.cos(a2),y2=50+R*Math.sin(a2);
+  p+=`<path d="M50 50L${x1.toFixed(2)} ${y1.toFixed(2)}A${R} ${R} 0 ${da>Math.PI?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z" fill="${ING[i].col}" stroke="var(--plate)" stroke-width="1.6"><title>${esc(ING[i].n)}</title></path>`;
+  const am=(a+a2)/2;for(let j=0;j<Math.min(4,Math.round(da*3));j++){const rr=14+((j*7)%18),aa=a+da*(j+.5)/Math.max(1,Math.round(da*3));p+=`<circle cx="${(50+rr*Math.cos(aa)).toFixed(1)}" cy="${(50+rr*Math.sin(aa)).toFixed(1)}" r="1.4" fill="#0000001a"/>`}a=a2}
+ let b="";if(de.length){b=`<circle cx="86" cy="86" r="13" fill="var(--plate)" stroke="#0002"/>`;de.forEach(([i],j)=>{b+=`<circle cx="86" cy="86" r="${10-j*3.2}" fill="${ING[i].col}"/>`})}
+ return `<svg class="plate" viewBox="0 0 104 104" width="${sz}" height="${sz}" role="img" aria-label="Teller: ${esc(r.n)}"><ellipse cx="51" cy="54" rx="46" ry="45" fill="#0000001f"/><circle cx="50" cy="50" r="46" fill="var(--plate)" stroke="var(--line)"/><circle cx="50" cy="50" r="39" fill="none" stroke="var(--line)"/>${p}${b}</svg>`}
+
+const bar=(l,v,t,u,lowcol)=>{const pc=Math.min(100,v/t*100);return `<div class="bar"><span>${l}</span><span class="tr"><i class="${lowcol&&pc<50?"low":""}" style="width:${pc.toFixed(0)}%"></i></span><span>${Math.round(v)} / ${t} ${u}</span></div>`};
+const macroBars=t=>bar("Kalorien",t[0],TGT.kcal,"")+bar("Protein",t[1],TGT.P,"g")+bar("Kohlenhydr.",t[2],TGT.C,"g")+bar("Fett",t[3],TGT.F,"g");
+const micBars=t=>MIC.map(m=>bar(m[0],t[m[1]],S.set.sex==="f"?m[4]:m[3],m[2],true)).join("")+`<p class="small mut" style="margin:6px 0 0">Vitamin D: über Tabletten ergänzt, hier nicht bewertet.</p>`;
+
+let cur=(()=>{const t=key(new Date());return t<START?START:t>END?END:t})();
+function rHeute(){const k=cur,d=S.done[k]||{},[a,b]=meals(k),idx=DAYS.indexOf(k);
+ $("#dtitle").textContent=`${fmtL(k)} · Tag ${idx+1} von ${N}`;
+ const tp=trips().find(t=>t.date===k);
+ $("#dbanner").innerHTML=tp?`<div class="banner"><b>Einkaufstag.</b> Einkauf für ${tp.days.length} Tag(e) (${fmt(tp.days[0])} – ${fmt(tp.days[tp.days.length-1])}). <a href="#einkauf" data-trip="${tp.date}">Liste öffnen</a><div class="row2" style="margin-top:10px"><button class="chk ${d.shop?"done":""}" data-t="shop">${d.shop?"Einkauf erledigt":"Einkauf als erledigt markieren"}</button></div></div>`:(isDone(k)?`<div class="banner" style="border-color:var(--g)"><b>Tag geschafft.</b> Puzzleteil freigelegt.</div>`:"");
+ $("#dsup").innerHTML=`<h3>Täglich wichtig · ${S.set.tsup}</h3><button class="chk ${d.vd?"done":""}" data-t="vd">${d.vd?"Vitamin D genommen":"Vitamin D nehmen"}</button><button class="chk ${d.cr?"done":""}" data-t="cr">${d.cr?"Creatin genommen":"Creatin nehmen"}</button>`;
+ const lab=["Frühstück · "+S.set.tm0,"Mahlzeit 1 · "+S.set.tm1,"Mahlzeit 2 · "+S.set.tm2];
+ $("#dmeals").innerHTML=allM(k).map((id,i)=>{const r=RB[id],n=NUT[id],m="m"+i;
+  return `<article class="meal">${plate(r,150)}<div><span class="tag">${lab[i]}</span><span class="tag">${r.k}</span><span class="tag">${r.t} min</span><h3>${esc(r.n)}</h3>
+  <div class="macros"><span><b>${Math.round(n[0])}</b> kcal</span><span><b>${Math.round(n[1])} g</b> Protein</span><span><b>${Math.round(n[2])} g</b> KH</span><span><b>${Math.round(n[3])} g</b> Fett</span></div>
+  <div class="row2"><button class="btn" data-r="${id}">Rezept &amp; Zubereitung</button><button class="chk ${d[m]?"done":""}" data-t="${m}">${d[m]?"Gegessen":"Als gegessen markieren"}</button></div></div></article>`}).join("");
+ const t=dayNut(k);$("#dmac").innerHTML=macroBars(t);$("#dmic").innerHTML=micBars(t)}
+
+let wk=0;
+function rWoche(){const w0=addD(START,wk*7),ds=[...Array(7)].map((_,i)=>addD(w0,i)).filter(k=>k<=END);
+ $("#wtitle").textContent=`Woche ${wk+1}: ${fmt(ds[0])} – ${fmt(ds[ds.length-1])}`;
+ const opts=sel=>REC.map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.n)} (${r.k})</option>`).join("");
+ const fopts=sel=>FR.map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.n)}</option>`).join("");
+ $("#wgrid").innerHTML=ds.map(k=>{const [a,b]=meals(k),t=dayNut(k);return `<div class="wd ${isDone(k)?"isdone":""}"><h3>${fmt(k)}</h3>${isShopDay(k)?'<span class="shop">Einkaufstag</span>':""}
+  <label class="small mut" for="s0${k}">Frühstück</label><select id="s0${k}" data-fd="${k}">${fopts(brk(k))}</select>
+  <label class="small mut" for="s1${k}">Mahlzeit 1</label><select id="s1${k}" data-d="${k}" data-i="0">${opts(a)}</select>
+  <label class="small mut" for="s2${k}">Mahlzeit 2</label><select id="s2${k}" data-d="${k}" data-i="1">${opts(b)}</select>
+  <span class="k">${Math.round(t[0])} kcal · ${Math.round(t[1])} g P · ${Math.round(t[2])} g KH · ${Math.round(t[3])} g F</span>
+  <button class="btn" data-go="${k}">Tag öffnen</button></div>`}).join("");
+ const s=Array(15).fill(0);ds.forEach(k=>dayNut(k).forEach((x,i)=>s[i]+=x/ds.length));
+ const cnt={};ds.forEach(k=>meals(k).forEach(id=>cnt[RB[id].k]=(cnt[RB[id].k]||0)+1));
+ $("#wavg").innerHTML=macroBars(s)+`<p class="small mut">Mahlzeiten diese Woche: ${Object.entries(cnt).map(([a,b])=>`${b}× ${a}`).join(" · ")}</p>`;
+ $("#wprev").disabled=wk===0;$("#wnext").disabled=addD(START,(wk+1)*7)>END}
+
+let trip=null;
+function tripItems(t){const m={};for(const k of t.days)for(const id of allM(k))for(const [i,g] of RB[id].z){m[i]=m[i]||{g:0,days:new Set()};m[i].g+=g;m[i].days.add(k)}return m}
+function rEinkauf(){const T=trips();if(!trip||!T.find(t=>t.date===trip)){const td=key(new Date());trip=(T.filter(t=>t.date<=td).pop()||T[0]).date}
+ $("#trips").innerHTML=T.map(t=>`<button aria-pressed="${t.date===trip}" data-trip="${t.date}"><b>${fmt(t.date)}</b><br><span class="small">für ${t.days.length} Tag(e)</span></button>`).join("");
+ const t=T.find(x=>x.date===trip),items=tripItems(t),ck=S.shop[trip]||{};
+ $("#triptitle").textContent=`Einkauf ${fmt(t.date)}${t.date<START?" (vor Planstart)":""} · für ${fmt(t.days[0])} – ${fmt(t.days[t.days.length-1])}`;
+ $("#triplist").innerHTML=CATORD.map(c=>{const its=Object.entries(items).filter(([i])=>ING[i].c===c).sort((a,b)=>ING[a[0]].n.localeCompare(ING[b[0]].n));if(!its.length)return"";
+  return `<h4 class="cat">${CATS[c]}</h4>`+its.map(([i,o])=>`<label class="item ${ck[i]?"got":""}"><input type="checkbox" data-si="${i}" ${ck[i]?"checked":""}><span class="nm">${esc(ING[i].n)}<span class="for">für ${[...o.days].map(fmt).join(", ")}</span></span><span class="q">${amt(i,o.g)}</span></label>`).join("")}).join("");
+ $("#vorrat").textContent=VORRAT.join(" · ")}
+function listText(){const t=trips().find(x=>x.date===trip),items=tripItems(t);
+ return `Einkauf ${fmt(t.date)}\n`+CATORD.map(c=>{const its=Object.entries(items).filter(([i])=>ING[i].c===c);return its.length?`\n${CATS[c]}\n`+its.map(([i,o])=>`- ${ING[i].n}: ${amt(i,o.g)}`).join("\n"):""}).join("\n")}
+
+let filt="Alle";
+function rRezepte(){const ks=["Alle","Frühstück","Fleisch","Fisch","Vegetarisch","Vegan"];
+ $("#filters").innerHTML=ks.map(k=>`<button aria-pressed="${k===filt}" data-f="${k}">${k}</button>`).join("");
+ $("#rgrid").innerHTML=ALL.filter(r=>filt==="Alle"||r.k===filt).map(r=>{const n=NUT[r.id];return `<button class="rc" data-r="${r.id}">${plate(r,84)}<span><b>${esc(r.n)}</b><span>${r.k} · ${r.t} min · ${Math.round(n[0])} kcal · ${Math.round(n[1])} g Protein</span></span></button>`}).join("")}
+function openRec(id){const r=RB[id],n=NUT[id];
+ $("#dlg").innerHTML=`<button class="btn close" id="dclose">Schließen</button><div class="dlg"><div class="dhead">${plate(r,200)}<div><span class="mut small">${r.k} · ${r.t} Minuten · 1 Portion</span><h2 style="margin:6px 0 10px">${esc(r.n)}</h2><div class="macros"><span><b>${Math.round(n[0])}</b> kcal</span><span><b>${Math.round(n[1])} g</b> Protein</span><span><b>${Math.round(n[2])} g</b> KH</span><span><b>${Math.round(n[3])} g</b> Fett</span><span><b>${Math.round(n[4])} g</b> Ballaststoffe</span></div></div></div>
+ <div class="cols"><div><h3>Zutaten</h3><ul class="ing">${r.z.map(([i,g])=>`<li><span><span class="dot" style="background:${ING[i].col}"></span>${esc(ING[i].n)}</span><b>${ING[i].pc?`${g} g (≈ ${Math.max(1,Math.round(g/ING[i].pc*2)/2).toLocaleString("de-DE")} Stk.)`:g+" g"}</b></li>`).join("")}</ul><p class="small mut">Dazu Salz, Pfeffer und die genannten Gewürze.</p>
+ <h3 style="margin-top:14px">Mikronährstoffe</h3>${micBars(n)}</div>
+ <div><h3>Zubereitung</h3><ol class="steps">${r.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div></div></div>`;
+ $("#dlg").showModal();$("#dclose").onclick=()=>$("#dlg").close()}
+
+function scene(){const tr=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><use href="#tree"/></g>`;let trees="";
+ for(let i=0;i<26;i++){const x=(i*97)%1240-20,y=560+((i*53)%60);trees+=tr(x,y,0.7+((i*31)%40)/100)}
+ let stars="";for(let i=0;i<40;i++)stars+=`<circle cx="${(i*173)%1200}" cy="${(i*67)%260}" r="${1+(i%3)*.6}" fill="#fff" opacity="${.4+(i%5)/10}"/>`;
+ return `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3557"/><stop offset=".55" stop-color="#e07a5f"/><stop offset="1" stop-color="#f2cc8f"/></linearGradient>
+ <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b880"/><stop offset="1" stop-color="#3d5a80"/></linearGradient>
+ <radialGradient id="sun"><stop offset="0" stop-color="#fff6d5"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+ <g id="tree"><rect x="-4" y="60" width="8" height="22" fill="#3b2a20"/><path d="M0 -10L-30 40H-12L-36 70H36L12 40H30Z" fill="#1f4d3a"/><path d="M0 -10L-30 40H-12L-36 70H0Z" fill="#163a2b"/><path d="M0 -10L-14 14H14Z" fill="#f4f1ea"/></g></defs>
+ <rect width="1200" height="800" fill="url(#sky)"/>${stars}<circle cx="820" cy="430" r="190" fill="url(#sun)"/><circle cx="820" cy="430" r="62" fill="#fff1c9"/>
+ <path d="M0 470L160 300L280 390L430 210L560 360L700 250L860 400L1000 230L1200 420V560H0Z" fill="#6d597a"/>
+ <path d="M430 210L480 270L455 262L430 290L405 255L380 268Z M1000 230L1045 285L1020 280L1000 300L975 270L955 280Z M160 300L195 340L160 330L130 345Z" fill="#f4f1ea"/>
+ <path d="M0 520L140 420L300 500L480 400L640 490L820 420L980 500L1200 440V600H0Z" fill="#355070"/>
+ <rect y="560" width="1200" height="240" fill="url(#lake)"/>
+ <ellipse cx="820" cy="600" rx="120" ry="10" fill="#fff1c9" opacity=".7"/><ellipse cx="820" cy="640" rx="70" ry="6" fill="#fff1c9" opacity=".5"/><ellipse cx="820" cy="680" rx="40" ry="4" fill="#fff1c9" opacity=".4"/>
+ <path d="M0 640Q200 610 380 650T760 690T1200 660V800H0Z" fill="#2a3d2f"/>${trees}
+ <g transform="translate(250 600)"><rect x="0" y="20" width="120" height="70" fill="#8c4a2f"/><path d="M-12 24L60 -30L132 24Z" fill="#f4f1ea"/><rect x="48" y="50" width="24" height="40" fill="#3b2a20"/><rect x="14" y="38" width="22" height="20" fill="#ffd27a"/><rect x="86" y="38" width="22" height="20" fill="#ffd27a"/><rect x="90" y="-16" width="12" height="24" fill="#5a3a2a"/></g>
+ <path d="M0 760Q300 730 600 770T1200 750V800H0Z" fill="#f4f1ea"/>`}
+function puzzle(newTile){const w=1200/COLS,h=800/ROWS,doneIdx=new Set(DAYS.map((k,i)=>isDone(k)?ORDER[i]:-1));const all=DAYS.every(isDone);
+ let cov="";for(let t=0;t<TILES;t++){const di=ORDER.indexOf(t),isExtra=di>=N,open=isExtra?all:doneIdx.has(t);const c=t%COLS,r=Math.floor(t/COLS);
+  if(!open||t===newTile){const lab=isExtra?"Finale":fmt(DAYS[di]).slice(3);cov+=`<g class="tile ${t===newTile?"new":""}"><rect x="${c*w+1}" y="${r*h+1}" width="${w-2}" height="${h-2}" rx="10" fill="#14221b"/><rect x="${c*w+6}" y="${r*h+6}" width="${w-12}" height="${h-12}" rx="8" fill="none" stroke="#2c4437" stroke-dasharray="6 6"/><text x="${c*w+w/2}" y="${r*h+h/2+8}" text-anchor="middle" font-family="Sora,sans-serif" font-size="24" fill="#5f7d6c">${lab}</text></g>`}}
+ return `<svg viewBox="0 0 1200 800" role="img" aria-label="Puzzle-Bild, ${DAYS.filter(isDone).length} von ${N} Teilen frei">${scene()}${cov}</svg>`}
+function rFort(){$("#puz").innerHTML=puzzle(-1);const dn=DAYS.filter(isDone),past=DAYS.filter(k=>k<=key(new Date()));
+ let st=0;for(let i=DAYS.indexOf(past[past.length-1]||START);i>=0;i--){if(isDone(DAYS[i]))st++;else if(DAYS[i]!==key(new Date()))break}
+ const av=dn.length?dn.map(dayNut).reduce((s,t)=>s.map((x,i)=>x+t[i]/dn.length),Array(15).fill(0)):null;
+ $("#stats").innerHTML=`<div class="stat"><b>${dn.length} / ${N}</b><span>Tage geschafft</span></div><div class="stat"><b>${st}</b><span>Tage in Folge</span></div><div class="stat"><b>${av?Math.round(av[1])+" g":"–"}</b><span>Ø Protein an geschafften Tagen</span></div><div class="stat"><b>${Math.max(0,DAYS.length-DAYS.filter(k=>k<key(new Date())).length)}</b><span>Tage bis Bild fertig</span></div>`;
+ $("#wdate").value=key(new Date());drawW()}
+function drawW(){const s=$("#wsvg"),W=s.clientWidth,H=s.clientHeight,ws=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);
+ $("#wlist").innerHTML=ws.slice(-5).reverse().map((x,i)=>`${fmt(x.d)}: ${x.kg.toLocaleString("de-DE")} kg <button class="btn small" style="min-height:32px;padding:2px 8px" data-wdel="${x.d}">entfernen</button>`).join("<br>");
+ if(ws.length<2||!W){s.innerHTML=`<text x="12" y="30" fill="currentColor" opacity=".6" font-size="14">${ws.length?"Ab zwei Einträgen erscheint der Verlauf.":"Noch keine Einträge."}</text>`;return}
+ const xs=ws.map(x=>parse(x.d).getTime()),mn=Math.min(...ws.map(x=>x.kg))-0.5,mx=Math.max(...ws.map(x=>x.kg))+0.5,x0=Math.min(...xs),x1=Math.max(...xs);
+ const X=t=>40+(t-x0)/(x1-x0||1)*(W-56),Y=v=>12+(mx-v)/(mx-mn)*(H-36);
+ s.innerHTML=`<line x1="40" x2="${W-16}" y1="${H-24}" y2="${H-24}" stroke="var(--line)"/><text x="4" y="${Y(mx-0.5)+4}" font-size="12" fill="var(--mut)">${(mx-0.5).toFixed(1)}</text><text x="4" y="${Y(mn+0.5)+4}" font-size="12" fill="var(--mut)">${(mn+0.5).toFixed(1)}</text>
+ <polyline fill="none" stroke="var(--g)" stroke-width="2.5" points="${ws.map((x,i)=>X(xs[i]).toFixed(1)+","+Y(x.kg).toFixed(1)).join(" ")}"/>${ws.map((x,i)=>`<circle cx="${X(xs[i]).toFixed(1)}" cy="${Y(x.kg).toFixed(1)}" r="4" fill="var(--g)"/>`).join("")}
+ <text x="40" y="${H-6}" font-size="12" fill="var(--mut)">${fmt(ws[0].d)}</text><text x="${W-16}" y="${H-6}" font-size="12" fill="var(--mut)" text-anchor="end">${fmt(ws[ws.length-1].d)}</text>`}
+const wro=new ResizeObserver(drawW);wro.observe($("#wfig"));
+
+function rSet(){$("#sdays").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-sd="${d}" ${S.set.days.includes(d)?"checked":""}>${WD[d]}</label>`).join("");
+ $("#tshop").value=S.set.tshop;$("#tsup").value=S.set.tsup;$("#tm0").value=S.set.tm0;$("#tm1").value=S.set.tm1;$("#tm2").value=S.set.tm2;$("#sex").value=S.set.sex;$("#icstext").value=ics()}
+function ics(){const f=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+ const fold=l=>{let o="",i=0;while(l.length-i>73){o+=l.slice(i,i+73)+"\r\n ";i+=73}return o+l.slice(i)};
+ const dt=(k,hm,minus=0)=>{const [h,m]=hm.split(":").map(Number),d=parse(k);d.setHours(h,m-minus,0,0);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
+ const stamp=dt(key(new Date()),"00:00");const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Essensplan Winter//DE","CALSCALE:GREGORIAN","X-WR-CALNAME:Essensplan"];
+ const ev=(uid,start,dur,sum,desc,alarm)=>{L.push("BEGIN:VEVENT",`UID:${uid}@essensplan`,`DTSTAMP:${stamp}`,`DTSTART:${start}`,`DURATION:${dur}`,`SUMMARY:${f(sum)}`,`DESCRIPTION:${f(desc)}`,"BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${f(sum)}`,`TRIGGER:${alarm}`,"END:VALARM","END:VEVENT")};
+ const T=trips();const keep=trip;for(const t of T){trip=t.date;ev("shop-"+t.date,dt(t.date,S.set.tshop),"PT45M",`Einkauf Rewe/Edeka (für ${t.days.length} Tage)`,listText(),"-PT30M")}trip=keep;
+ for(const k of DAYS){ev(`supp-${k}`,dt(k,S.set.tsup),"PT5M","Vitamin D + Creatin nehmen","Täglicher Pflichtpunkt im Essensplan.","PT0M");allM(k).forEach((id,i)=>{const r=RB[id],tm=[S.set.tm0,S.set.tm1,S.set.tm2][i];ev(`cook-${k}-${i}`,dt(k,tm,r.t),`PT${r.t}M`,(i?"Kochen: ":"Frühstück: ")+r.n,`${r.t} min · `+r.z.map(([z,g])=>`${ING[z].n} ${g} g`).join(", "),"PT0M")})}
+ L.push("END:VCALENDAR");return L.map(fold).join("\r\n")}
+
+let chimeCtx=null;function chime(){try{chimeCtx=chimeCtx||new (window.AudioContext||window.webkitAudioContext)();const c=chimeCtx;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,c.currentTime+i*.12);g.gain.linearRampToValueAtTime(.18,c.currentTime+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.12+.6);o.connect(g).connect(c.destination);o.start(c.currentTime+i*.12);o.stop(c.currentTime+i*.12+.7)})}catch(e){}}
+function reward(k){const i=DAYS.indexOf(k),t=ORDER[i],all=DAYS.every(isDone),n=DAYS.filter(isDone).length;chime();
+ $("#reward").innerHTML=`<div class="dlg" style="text-align:center"><h2>${all?"Bild komplett!":"Tag geschafft"}</h2><p class="mut">${all?"Alle "+N+" Tage geschafft.":`Teil ${n} von ${N} liegt an seinem Platz.`}</p><div class="puz" style="margin:12px 0">${puzzle(t)}</div><button class="btn pri" id="rclose">Weiter</button></div>`;
+ $("#reward").showModal();$("#rclose").onclick=()=>$("#reward").close()}
+const dlFile=(name,text,type)=>{const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",2200)};
+
+const VIEWS=["heute","woche","einkauf","rezepte","fortschritt","einstellungen"];
+const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"heute";
+function render(){const v=view();VIEWS.forEach(x=>{$("#v-"+x).classList.toggle("on",x===v);document.querySelector(`nav a[href="#${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
+ ({heute:rHeute,woche:rWoche,einkauf:rEinkauf,rezepte:rRezepte,fortschritt:rFort,einstellungen:rSet})[v]()}
+addEventListener("hashchange",render);
+
+document.addEventListener("click",e=>{const el=e.target.closest("button,a");if(!el)return;const ds=el.dataset;
+ if(ds.t){const k=cur,was=isDone(k);S.done[k]={...(S.done[k]||{}),[ds.t]:!(S.done[k]||{})[ds.t]};save();render();if(!was&&isDone(k))reward(k)}
+ else if(ds.r)openRec(ds.r);
+ else if(ds.go){cur=ds.go;location.hash="heute";render()}
+ else if(ds.trip){trip=ds.trip;if(el.tagName==="A"){e.preventDefault();location.hash="einkauf"}render()}
+ else if(ds.f){filt=ds.f;render()}
+ else if(ds.wdel){S.weights=S.weights.filter(x=>x.d!==ds.wdel);save();drawW()}
+ else if(el.id==="prev"&&cur>START){cur=addD(cur,-1);render()}
+ else if(el.id==="next"&&cur<END){cur=addD(cur,1);render()}
+ else if(el.id==="today"){const t=key(new Date());cur=t<START?START:t>END?END:t;render()}
+ else if(el.id==="wprev"){wk--;render()}else if(el.id==="wnext"){wk++;render()}
+ else if(el.id==="wadd"){const d=$("#wdate").value,kg=parseFloat($("#wkg").value);if(!d||!(kg>30&&kg<250)){toast("Bitte Datum und Gewicht eingeben");return}S.weights=S.weights.filter(x=>x.d!==d).concat({d,kg});save();$("#wkg").value="";drawW()}
+ else if(el.id==="copylist"){navigator.clipboard.writeText(listText()).then(()=>$("#copymsg").textContent="Kopiert",()=>$("#copymsg").textContent="Kopieren nicht erlaubt")}
+ else if(el.id==="icscopy"){navigator.clipboard.writeText(ics()).then(()=>toast("Kopiert"),()=>toast("Kopieren nicht erlaubt – Text markieren"))}
+ else if(el.id==="ics"){try{dlFile("essensplan.ics",ics(),"text/calendar");$("#icsmsg").textContent="Das iPhone fragt, ob die Termine in den Kalender sollen – bestätigen."}catch(x){$("#icsmsg").textContent="Download nicht möglich – nutze „Text kopieren“ darunter."}}
+ else if(el.id==="bexp"){try{dlFile("essensplan-sicherung.json",JSON.stringify(S),"application/json");toast("Sicherung erstellt")}catch(x){toast("Nicht möglich – nutze Kopieren")}}
+ else if(el.id==="bcopy"){navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast("Sicherung kopiert"),()=>toast("Kopieren nicht erlaubt"))}
+ else if(el.id==="bimp"){$("#bfile").click()}
+});
+document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
+ if(ds.fd){S.fr[ds.fd]=el.value;save();render()}
+ else if(ds.d){const k=ds.d,m=[...meals(k)];m[+ds.i]=el.value;S.swaps[k]=m;save();render()}
+ else if(ds.si){S.shop[trip]={...(S.shop[trip]||{}),[ds.si]:el.checked};save();el.closest(".item").classList.toggle("got",el.checked)}
+ else if(ds.sd!==undefined){const d=+ds.sd;S.set.days=el.checked?[...new Set([...S.set.days,d])]:S.set.days.filter(x=>x!==d);save();render()}
+ else if(el.id==="bfile"&&el.files[0]){el.files[0].text().then(x=>{try{S=merge(JSON.parse(x));save();render();toast("Sicherung wiederhergestellt")}catch(e){toast("Datei ungültig")}});el.value=""}
+ else if(["tshop","tsup","tm0","tm1","tm2","sex"].includes(el.id)){S.set[el.id]=el.value;save();render()}
+});
+{const t=key(new Date());if(t>START)wk=Math.min(6,Math.floor(DAYS.indexOf(t>END?END:t)/7))}
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
