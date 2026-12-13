@@ -214,6 +214,7 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border
  <div class="set" style="margin-top:16px">
   <div class="box"><h3>Einkaufstage</h3><div class="wdays" id="sdays"></div>
    <p class="small mut">Standard: Montag, Mittwoch, Freitag – so deckt jeder Einkauf 2–3 Tage.</p>
+   <p class="small" style="margin-bottom:0"><b>Erst nach dem Mittagessen einkaufen:</b> Frühstück und Mittag dieses Tages kommen dann aus dem vorigen Einkauf.</p><div class="wdays" id="ldays"></div>
    <div class="fld"><label for="tshop">Uhrzeit Einkauf</label><input type="time" id="tshop"></div>
   </div>
   <div class="box"><h3>Essenszeiten</h3>
@@ -407,7 +408,7 @@ const MIC=[["Ballaststoffe",4,"g",30,30],["Vitamin C",5,"mg",110,95],["Eisen",6,
 const CATS={og:"Obst & Gemüse",ff:"Fleisch",kr:"Kühlregal",tk:"Tiefkühl",tr:"Trockenwaren & Konserven",ow:"Öl, Soßen & Würze"};
 const CATORD=["og","ff","kr","tk","tr","ow"];
 
-const DEF=()=>({v:2,done:{},swaps:{},fr:{},shop:{},weights:[],set:{days:[1,3,5],tshop:"17:30",tm0:"10:00",tsup:"10:00",tm1:"13:00",tm2:"19:00",sex:"m"}});
+const DEF=()=>({v:2,done:{},swaps:{},fr:{},shop:{},weights:[],set:{days:[1,3,5],tshop:"17:30",tm0:"10:00",tsup:"10:00",late:[1],tm1:"13:00",tm2:"19:00",sex:"m"}});
 const merge=o=>{const d=DEF();o=o||{};const set={...d.set,...(o.set||{})};if((o.v||1)<2){set.days=[...new Set([...(set.days||[]),1])];set.tm0=set.tm0||"10:00"}return {...d,...o,v:2,set,fr:o.fr||{},done:o.done||{},swaps:o.swaps||{},shop:o.shop||{},weights:o.weights||[]}};
 let S=DEF();try{const c=localStorage.getItem("ep_state_v1");if(c)S=merge(JSON.parse(c))}catch(e){}
 let docRef=null,loaded=false,pend=false,tmr=null;
@@ -421,13 +422,16 @@ const meals=k=>S.swaps[k]||ROT[DAYS.indexOf(k)%ROT.length];
 const brk=k=>S.fr[k]||FR[DAYS.indexOf(k)%FR.length].id;
 const allM=k=>[brk(k),...meals(k)];
 const isShopDay=k=>S.set.days.includes(parse(k).getDay());
-function trips(){const out=[];let first=START;
- for(let i=0;i<7&&!isShopDay(first);i++)first=addD(first,-1);
- const starts=[];if(isShopDay(first))starts.push(first);
- for(const k of DAYS)if(isShopDay(k)&&k!==first)starts.push(k);
- if(!starts.length)starts.push(START);
- starts.forEach((s,i)=>{const from=s<START?START:s;const nx=starts[i+1];const to=nx?addD(nx,-1):END;const cov=DAYS.filter(k=>k>=from&&k<=to);if(cov.length)out.push({date:s,days:cov})});
+const isLate=k=>(S.set.late||[]).includes(parse(k).getDay());
+const SN=["Frühstück","Mittag","Abend"];
+function trips(){const st=[];for(let k=addD(START,-7);k<=END;k=addD(k,1))if(isShopDay(k))st.push({k,i:isLate(k)?2:0});
+ if(!st.length)st.push({k:START,i:0});
+ const pos=(k,i)=>k+"#"+i,out=[];
+ st.forEach((s,n)=>{const nx=st[n+1],a=pos(s.k,s.i),b=nx?pos(nx.k,nx.i):"~";const slots=[];
+  for(const k of DAYS)for(let i=0;i<3;i++){const p=pos(k,i);if(p>=a&&p<b)slots.push({k,i})}
+  if(slots.length)out.push({date:s.k,slots,days:[...new Set(slots.map(x=>x.k))]})});
  return out}
+const span=t=>{const f=t.slots[0],l=t.slots[t.slots.length-1];if(f.k===l.k)return `${fmt(f.k)} (${t.slots.map(x=>SN[x.i]).join(", ")})`;return `${fmt(f.k)}${f.i?" ab "+SN[f.i]:""} – ${fmt(l.k)}${l.i<2?" bis "+SN[l.i]:""}`};
 const isDone=k=>{const d=S.done[k]||{};return !!(d.vd&&d.cr&&d.m0&&d.m1&&d.m2&&(!isShopDay(k)||d.shop))};
 function dayNut(k){const t=Array(15).fill(0);allM(k).forEach(id=>NUT[id].forEach((x,i)=>t[i]+=x));return t}
 function amt(id,g){const I=ING[id];if(I.pc){const n=Math.ceil(g/I.pc-0.15);return `${Math.max(1,n)} Stück`}
@@ -450,7 +454,7 @@ let cur=(()=>{const t=key(new Date());return t<START?START:t>END?END:t})();
 function rHeute(){const k=cur,d=S.done[k]||{},[a,b]=meals(k),idx=DAYS.indexOf(k);
  $("#dtitle").textContent=`${fmtL(k)} · Tag ${idx+1} von ${N}`;
  const tp=trips().find(t=>t.date===k);
- $("#dbanner").innerHTML=tp?`<div class="banner"><b>Einkaufstag.</b> Einkauf für ${tp.days.length} Tag(e) (${fmt(tp.days[0])} – ${fmt(tp.days[tp.days.length-1])}). <a href="#einkauf" data-trip="${tp.date}">Liste öffnen</a><div class="row2" style="margin-top:10px"><button class="chk ${d.shop?"done":""}" data-t="shop">${d.shop?"Einkauf erledigt":"Einkauf als erledigt markieren"}</button></div></div>`:(isDone(k)?`<div class="banner" style="border-color:var(--g)"><b>Tag geschafft.</b> Puzzleteil freigelegt.</div>`:"");
+ $("#dbanner").innerHTML=tp?`<div class="banner"><b>Einkaufstag.</b> Einkauf für ${span(tp)}${isLate(k)?" (Frühstück und Mittag heute aus dem letzten Einkauf)":""}. <a href="#einkauf" data-trip="${tp.date}">Liste öffnen</a><div class="row2" style="margin-top:10px"><button class="chk ${d.shop?"done":""}" data-t="shop">${d.shop?"Einkauf erledigt":"Einkauf als erledigt markieren"}</button></div></div>`:(isDone(k)?`<div class="banner" style="border-color:var(--g)"><b>Tag geschafft.</b> Puzzleteil freigelegt.</div>`:"");
  $("#dsup").innerHTML=`<h3>Täglich wichtig · ${S.set.tsup}</h3><button class="chk ${d.vd?"done":""}" data-t="vd">${d.vd?"Vitamin D genommen":"Vitamin D nehmen"}</button><button class="chk ${d.cr?"done":""}" data-t="cr">${d.cr?"Creatin genommen":"Creatin nehmen"}</button>`;
  const lab=["Frühstück · "+S.set.tm0,"Mahlzeit 1 · "+S.set.tm1,"Mahlzeit 2 · "+S.set.tm2];
  $("#dmeals").innerHTML=allM(k).map((id,i)=>{const r=RB[id],n=NUT[id],m="m"+i;
@@ -476,11 +480,11 @@ function rWoche(){const w0=addD(START,wk*7),ds=[...Array(7)].map((_,i)=>addD(w0,
  $("#wprev").disabled=wk===0;$("#wnext").disabled=addD(START,(wk+1)*7)>END}
 
 let trip=null;
-function tripItems(t){const m={};for(const k of t.days)for(const id of allM(k))for(const [i,g] of RB[id].z){m[i]=m[i]||{g:0,days:new Set()};m[i].g+=g;m[i].days.add(k)}return m}
+function tripItems(t){const m={};for(const {k,i:s} of t.slots){const id=allM(k)[s];for(const [i,g] of RB[id].z){m[i]=m[i]||{g:0,days:new Set()};m[i].g+=g;m[i].days.add(k)}}return m}
 function rEinkauf(){const T=trips();if(!trip||!T.find(t=>t.date===trip)){const td=key(new Date());trip=(T.filter(t=>t.date<=td).pop()||T[0]).date}
  $("#trips").innerHTML=T.map(t=>`<button aria-pressed="${t.date===trip}" data-trip="${t.date}"><b>${fmt(t.date)}</b><br><span class="small">für ${t.days.length} Tag(e)</span></button>`).join("");
  const t=T.find(x=>x.date===trip),items=tripItems(t),ck=S.shop[trip]||{};
- $("#triptitle").textContent=`Einkauf ${fmt(t.date)}${t.date<START?" (vor Planstart)":""} · für ${fmt(t.days[0])} – ${fmt(t.days[t.days.length-1])}`;
+ $("#triptitle").textContent=`Einkauf ${fmt(t.date)}${t.date<START?" (vor Planstart)":""} · für ${span(t)}`;
  $("#triplist").innerHTML=CATORD.map(c=>{const its=Object.entries(items).filter(([i])=>ING[i].c===c).sort((a,b)=>ING[a[0]].n.localeCompare(ING[b[0]].n));if(!its.length)return"";
   return `<h4 class="cat">${CATS[c]}</h4>`+its.map(([i,o])=>`<label class="item ${ck[i]?"got":""}"><input type="checkbox" data-si="${i}" ${ck[i]?"checked":""}><span class="nm">${esc(ING[i].n)}<span class="for">für ${[...o.days].map(fmt).join(", ")}</span></span><span class="q">${amt(i,o.g)}</span></label>`).join("")}).join("");
  $("#vorrat").textContent=VORRAT.join(" · ")}
@@ -534,6 +538,7 @@ function drawW(){const s=$("#wsvg"),W=s.clientWidth,H=s.clientHeight,ws=[...S.we
 const wro=new ResizeObserver(drawW);wro.observe($("#wfig"));
 
 function rSet(){$("#sdays").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-sd="${d}" ${S.set.days.includes(d)?"checked":""}>${WD[d]}</label>`).join("");
+ $("#ldays").innerHTML=S.set.days.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>`<label><input type="checkbox" data-ld="${d}" ${(S.set.late||[]).includes(d)?"checked":""}>${WD[d]}</label>`).join("");
  $("#tshop").value=S.set.tshop;$("#tsup").value=S.set.tsup;$("#tm0").value=S.set.tm0;$("#tm1").value=S.set.tm1;$("#tm2").value=S.set.tm2;$("#sex").value=S.set.sex;$("#icstext").value=ics()}
 function ics(){const f=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
  const fold=l=>{let o="",i=0;while(l.length-i>73){o+=l.slice(i,i+73)+"\r\n ";i+=73}return o+l.slice(i)};
@@ -580,6 +585,7 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
  if(ds.fd){S.fr[ds.fd]=el.value;save();render()}
  else if(ds.d){const k=ds.d,m=[...meals(k)];m[+ds.i]=el.value;S.swaps[k]=m;save();render()}
  else if(ds.si){S.shop[trip]={...(S.shop[trip]||{}),[ds.si]:el.checked};save();el.closest(".item").classList.toggle("got",el.checked)}
+ else if(ds.ld!==undefined){const d=+ds.ld,l=S.set.late||[];S.set.late=el.checked?[...new Set([...l,d])]:l.filter(x=>x!==d);save();render()}
  else if(ds.sd!==undefined){const d=+ds.sd;S.set.days=el.checked?[...new Set([...S.set.days,d])]:S.set.days.filter(x=>x!==d);save();render()}
  else if(el.id==="bfile"&&el.files[0]){el.files[0].text().then(x=>{try{S=merge(JSON.parse(x));save();render();toast("Sicherung wiederhergestellt")}catch(e){toast("Datei ungültig")}});el.value=""}
  else if(["tshop","tsup","tm0","tm1","tm2","sex"].includes(el.id)){S.set[el.id]=el.value;save();render()}
