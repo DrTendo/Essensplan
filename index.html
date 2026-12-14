@@ -44,7 +44,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
 #sync{font-size:13px;opacity:.85}
 </style>
 <header><div class="band">
- <div><h1>Essensplan 14.12. – 29.01.</h1><p>Frühstück + 2 Mahlzeiten · glutenfrei · ohne Milcheiweiß · Rewe/Edeka</p></div>
+ <div><h1>Essensplan 14.12. – 29.01.</h1><p>5 Mahlzeiten · glutenfrei · ohne Milcheiweiß · Rewe/Edeka</p></div>
  <div id="sync">Wird geladen …</div>
  <nav id="nav">
   <a href="#heute">Heute</a><a href="#woche">Woche</a><a href="#einkauf">Einkauf</a><a href="#rezepte">Rezepte</a><a href="#fortschritt">Fortschritt</a><a href="#einstellungen">Einstellungen</a>
@@ -86,7 +86,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
  <div class="supp" id="dsup"></div>
  <div class="meals" id="dmeals"></div>
  <div class="tot">
-  <div class="box"><h3>Makros des Tages</h3><div id="dmac"></div><p class="mut small">Inkl. Frühstück. Ziel: 2871 kcal · 220 g Protein · 310 g KH · 75 g Fett. Abweichungen sind eingeplant.</p></div>
+  <div class="box"><h3>Makros des Tages</h3><div id="dmac"></div><p class="mut small">Alle 5 Mahlzeiten. Shake und Reispudding: nur Makros vom Etikett, Mikronährstoffe nicht angegeben. Ziel: 2871 kcal · 220 g Protein · 310 g KH · 75 g Fett. Abweichungen sind eingeplant.</p></div>
   <div class="box"><h3>Mikronährstoffe</h3><div id="dmic"></div><p class="mut small">Näherungswerte aus Durchschnittsdaten je 100 g; Verluste beim Kochen nicht abgezogen. Referenz: DGE, gerundet.</p></div>
  </div>
 </section>
@@ -220,10 +220,18 @@ textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border
   <div class="box"><h3>Essenszeiten</h3>
    <div class="fld"><label for="tsup">Vitamin D &amp; Creatin um</label><input type="time" id="tsup"></div>
    <div class="fld"><label for="tm0">Frühstück um</label><input type="time" id="tm0"></div>
-   <div class="fld"><label for="tm1">Mahlzeit 1 fertig um</label><input type="time" id="tm1"></div>
-   <div class="fld"><label for="tm2">Mahlzeit 2 fertig um</label><input type="time" id="tm2"></div>
+   <div class="fld"><label for="tm1">Mittagessen fertig um</label><input type="time" id="tm1"></div>
+   <div class="fld"><label for="tz">Zwischenmahlzeit um</label><input type="time" id="tz"></div>
+   <div class="fld"><label for="ts">Shake um</label><input type="time" id="ts"></div>
+   <div class="fld"><label for="tm2">Abendessen fertig um</label><input type="time" id="tm2"></div>
    <p class="small mut">Die Koch-Erinnerung kommt so früh, wie das Rezept Zeit braucht.</p>
    <div class="fld"><label for="sex">Referenzwerte Mikronährstoffe</label><select id="sex"><option value="m">Mann</option><option value="f">Frau</option></select></div>
+  </div>
+  <div class="box"><h3>Reispudding</h3>
+   <p class="small">An diesen Tagen ist die Zwischenmahlzeit der Instant-Reispudding, sonst wechseln Sojadrink mit Mandarinen, Orange mit Kürbiskernen und Edamame.</p>
+   <div class="wdays" id="pdays"></div>
+   <div class="fld"><label for="pudg">Pulver pro Portion (g)</label><input type="number" id="pudg" min="10" max="200" step="5"></div>
+   <p class="small mut">60 g ist ein Platzhalter – trag die Portion von deiner Packung ein.</p>
   </div>
   <div class="box"><h3>Sicherung</h3>
    <p class="small">Dein Fortschritt liegt nur auf diesem iPhone. Ab und zu sichern (z. B. in die Dateien-App oder per Mail an dich).</p>
@@ -308,6 +316,8 @@ const ING = {
   sonnenblumenkerne:{n:"Sonnenblumenkerne",c:"tr",col:"#bfae8e",v:[585,21,11,51,8.6,1.4,5,78,325,645,5,227,3,0,0]},
   tamari:{n:"Tamari (glutenfreie Sojasoße)",c:"ow",col:"#3a2418",v:[60,10,5,0.1,0.8,0,2.4,20,40,210,0.4,18,0,0,0]},
   senf:{n:"Senf (glutenfrei)",c:"ow",col:"#d4a017",v:[90,5,5,5,3,1,1.5,60,50,150,0.6,7,5,0,0]},
+  shakepulver:{n:"Soja-Ei-Proteinpulver (dein Shake)",c:"su",col:"#8b5e3c",v:[381,91,1.2,1.2,0,0,0,0,0,0,0,0,0,0,0]},
+  reispudding:{n:"Instant-Reispudding Erdbeere (Pulver)",c:"su",col:"#f4d6d6",v:[375,8,84,0.7,0,0,0,0,0,0,0,0,0,0,0]},
   maisstaerke:{n:"Maisstärke",c:"tr",col:"#ffffff",v:[380,0.3,91,0.1,0.9,0,0.5,2,3,3,0.1,0,0,0,0]}
 };
 // Gewuerze/Brühe ohne nennenswerte Naehrwerte (Vorrat)
@@ -316,70 +326,83 @@ const VORRAT = ["Salz, Pfeffer","Paprikapulver edelsüß","Currypulver (ohne Wei
 // Rezepte: 1 Portion. t=Minuten, k=Typ
 const REC = [
  {id:"r1",n:"Hähnchen-Reis-Pfanne mit Brokkoli und Möhren",k:"Fleisch",t:25,
-  z:[["haehnchen",400],["reis",150],["brokkoli",250],["moehren",150],["rapsoel",9],["tamari",20],["knoblauch",8],["ingwer",10],["mandarine",210]],
+  z:[["haehnchen",340],["reis",130],["brokkoli",210],["moehren",130],["rapsoel",8],["tamari",15],["knoblauch",7],["ingwer",8],["mandarine",180]],
   s:["Reis mit doppelter Menge Wasser und Salz aufsetzen, 12 min köcheln, 5 min quellen lassen.","Hähnchen in Streifen, Möhren in dünne Scheiben schneiden; Knoblauch und Ingwer fein hacken.","Öl stark erhitzen, Hähnchen 5–6 min rundum braten.","Möhren und Brokkoli dazu, 5 min mitbraten, dann Knoblauch, Ingwer und Tamari 1 min mitschwenken.","Mit Reis anrichten. Mandarinen als Nachtisch."]},
  {id:"r2",n:"Rinderhack-Bolognese mit Linsennudeln",k:"Fleisch",t:25,
-  z:[["rinderhack",300],["linsennudeln",175],["passata",350],["tomatenmark",25],["moehren",120],["zwiebel",80],["knoblauch",8],["olivenoel",7],["feldsalat",60],["orange",150]],
+  z:[["rinderhack",255],["linsennudeln",150],["passata",300],["tomatenmark",20],["moehren",100],["zwiebel",70],["knoblauch",7],["olivenoel",6],["feldsalat",50],["orange",130]],
   s:["Zwiebel, Knoblauch und Möhren fein würfeln (oder raspeln).","Öl erhitzen, Hack krümelig braten (5 min), Gemüse 3 min mitbraten, Tomatenmark kurz anrösten.","Passata dazu, mit Salz, Pfeffer, Thymian würzen, 10 min köcheln.","Linsennudeln nach Packungsangabe kochen (meist 6–8 min, nicht zu lange).","Mit Feldsalat servieren. Orange als Nachtisch."]},
  {id:"r3",n:"Lachs mit Ofenkartoffeln und Rosenkohl",k:"Fisch",t:30,
-  z:[["lachs",250],["kartoffeln",650],["rosenkohl",300],["olivenoel",8],["zitrone",40],["orange",150]],
+  z:[["lachs",210],["kartoffeln",550],["rosenkohl",255],["olivenoel",7],["zitrone",35],["orange",130]],
   s:["Ofen auf 220 °C (Umluft 200 °C) vorheizen.","Kartoffeln vierteln, Rosenkohl halbieren, mit Öl, Salz, Pfeffer auf dem Blech mischen, 15 min backen.","Lachs (aufgetaut) dazulegen, salzen, 12–15 min mitbacken.","Mit Zitrone beträufeln.","Orange als Nachtisch."]},
  {id:"r4",n:"Putengeschnetzeltes mit Champignons, Lauch und Reis",k:"Fleisch",t:25,
-  z:[["pute",400],["champignons",250],["lauch",150],["reis",150],["sojad",150],["maisstaerke",8],["rapsoel",9],["senf",10],["orange",150]],
+  z:[["pute",340],["champignons",210],["lauch",130],["reis",130],["sojad",130],["maisstaerke",7],["rapsoel",8],["senf",8],["orange",130]],
   s:["Reis wie gewohnt kochen.","Pute in Streifen, Champignons in Scheiben, Lauch in Ringe schneiden.","Pute in Öl 5 min scharf anbraten, herausnehmen.","Pilze und Lauch 5 min braten, Sojadrink mit Maisstärke und Senf verrühren, angießen, aufkochen.","Fleisch zurück in die Soße, würzen (Paprika, Pfeffer). Mit Reis servieren, Orange als Nachtisch."]},
  {id:"r5",n:"Tofu-Kichererbsen-Curry mit Spinat und Reis",k:"Vegan",t:25,
-  z:[["tofu",400],["kichererbsen",240],["spinat",250],["passata",250],["zwiebel",80],["knoblauch",8],["ingwer",10],["reis",110],["rapsoel",7],["kuerbiskerne",20]],
+  z:[["tofu",340],["kichererbsen",205],["spinat",210],["passata",210],["zwiebel",70],["knoblauch",7],["ingwer",8],["reis",95],["rapsoel",6],["kuerbiskerne",15]],
   s:["Reis kochen.","Tofu gut ausdrücken, würfeln, in Öl 6–8 min goldbraun braten, herausnehmen.","Zwiebel, Knoblauch, Ingwer anschwitzen, 1–2 TL Currypulver 30 s mitrösten.","Passata, Kichererbsen und Spinat (gefroren) dazu, 8 min köcheln.","Tofu unterheben, mit Kürbiskernen bestreuen, mit Reis servieren."]},
  {id:"r6",n:"Kartoffel-Tofu-Ei-Pfanne mit Spinat und Feldsalat",k:"Vegetarisch",t:25,
-  z:[["kartoffeln",550],["eier",240],["tofu",250],["spinat",150],["zwiebel",60],["rapsoel",8],["feldsalat",60],["granatapfel",100]],
+  z:[["kartoffeln",470],["eier",205],["tofu",210],["spinat",130],["zwiebel",50],["rapsoel",7],["feldsalat",50],["granatapfel",85]],
   s:["Kartoffeln würfeln (1 cm), in Öl mit Deckel 10 min braten, dann offen 5 min knusprig.","Zwiebel und zerbröselten Tofu dazu, 3 min braten, mit Paprika, Salz würzen.","Spinat dazugeben und zusammenfallen lassen.","Eier verquirlen, drübergießen und stocken lassen.","Mit Feldsalat und Granatapfelkernen servieren."]},
  {id:"r7",n:"Grünkohl mit Pute und Salzkartoffeln",k:"Fleisch",t:30,
-  z:[["gruenkohl",300],["pute",400],["kartoffeln",600],["zwiebel",80],["senf",15],["rapsoel",7],["mandarine",140]],
+  z:[["gruenkohl",255],["pute",340],["kartoffeln",510],["zwiebel",70],["senf",13],["rapsoel",6],["mandarine",120]],
   s:["Kartoffeln schälen, in Salzwasser 20 min kochen.","Zwiebel würfeln, in der Hälfte des Öls glasig dünsten, Grünkohl dazu, mit 100 ml Brühe 15 min schmoren, mit Senf, Pfeffer, Muskat würzen.","Pute in Medaillons schneiden, im restlichen Öl 3–4 min je Seite braten.","Alles zusammen anrichten. Mandarinen als Nachtisch."]},
  {id:"r8",n:"Rindfleischstreifen mit Rotkohl und Kartoffelstampf",k:"Fleisch",t:30,
-  z:[["rind",350],["rotkohl",300],["kartoffeln",650],["sojad",120],["zwiebel",60],["rapsoel",9],["orange",150]],
+  z:[["rind",300],["rotkohl",255],["kartoffeln",550],["sojad",100],["zwiebel",50],["rapsoel",8],["orange",130]],
   s:["Kartoffeln schälen, 20 min kochen.","Rotkohl fein hobeln, mit Zwiebel in Öl anbraten, 100 ml Wasser, Saft einer halben Orange, Lorbeer, Nelke; 15 min schmoren.","Rindfleisch in Streifen, sehr heiß 2–3 min braten, salzen.","Kartoffeln mit warmem Sojadrink, Salz, Muskat stampfen.","Anrichten, restliche Orange als Nachtisch."]},
  {id:"r9",n:"Warmer Beluga-Linsen-Salat mit Tempeh und Roter Bete",k:"Vegan",t:25,
-  z:[["beluga",170],["tempeh",220],["rotebete",200],["feldsalat",80],["walnuesse",20],["olivenoel",7],["senf",10],["zwiebel",40],["mandarine",140]],
+  z:[["beluga",145],["tempeh",185],["rotebete",170],["feldsalat",70],["walnuesse",15],["olivenoel",6],["senf",8],["zwiebel",35],["mandarine",120]],
   s:["Linsen in ungesalzenem Wasser 20 min garen, abgießen.","Tempeh in Würfel schneiden, in der Hälfte des Öls knusprig braten, mit etwas Tamari ablöschen (optional).","Rote Bete würfeln, Zwiebel fein hacken.","Dressing: restliches Öl, Senf, Salz, Pfeffer, 2 EL Wasser (Essig: kein Apfelessig – Weißwein- oder Branntweinessig).","Linsen, Rote Bete, Tempeh mischen, auf Feldsalat geben, Walnüsse darüber. Mandarinen als Nachtisch."]},
  {id:"r10",n:"Seelachs mit Kartoffeln, Möhren und Erbsen",k:"Fisch",t:25,
-  z:[["seelachs",400],["kartoffeln",650],["moehren",200],["erbsen",150],["rapsoel",9],["zitrone",40],["mandarine",140]],
+  z:[["seelachs",340],["kartoffeln",550],["moehren",170],["erbsen",130],["rapsoel",8],["zitrone",35],["mandarine",120]],
   s:["Kartoffeln 20 min kochen.","Möhren in Scheiben 8 min in wenig Wasser dünsten, Erbsen die letzten 3 min dazu.","Seelachs (aufgetaut, trocken tupfen) salzen, in Öl 3–4 min je Seite braten.","Mit Zitrone servieren.","Mandarinen als Nachtisch."]},
  {id:"r11",n:"Chili sin Carne mit Sojaschnetzeln und Reis",k:"Vegan",t:25,
-  z:[["soja",110],["kidney",240],["passata",350],["tomatenmark",25],["zwiebel",80],["knoblauch",8],["moehren",100],["reis",110],["rapsoel",7],["orange",150]],
+  z:[["soja",95],["kidney",205],["passata",300],["tomatenmark",20],["zwiebel",70],["knoblauch",7],["moehren",85],["reis",95],["rapsoel",6],["orange",130]],
   s:["Sojaschnetzel 10 min in heißer Gemüsebrühe einweichen, gut ausdrücken.","Reis kochen.","Zwiebel, Knoblauch, Möhren würfeln, in Öl anbraten, Schnetzel 4 min mitbraten, Tomatenmark anrösten.","Passata, Kidneybohnen, Kreuzkümmel, Paprika, Chili dazu, 10 min köcheln.","Mit Reis servieren, Orange als Nachtisch."]},
  {id:"r12",n:"Hähnchen-Kürbis-Quinoa-Bowl",k:"Fleisch",t:30,
-  z:[["haehnchen",350],["kuerbis",300],["quinoa",140],["feldsalat",60],["kuerbiskerne",20],["olivenoel",7],["zitrone",20],["granatapfel",100]],
+  z:[["haehnchen",300],["kuerbis",255],["quinoa",120],["feldsalat",50],["kuerbiskerne",15],["olivenoel",6],["zitrone",15],["granatapfel",85]],
   s:["Ofen auf 220 °C. Kürbis (mit Schale) in Spalten, mit der Hälfte des Öls und Salz 20 min backen.","Quinoa heiß abspülen, mit doppelter Menge Wasser 15 min köcheln.","Hähnchen in Streifen in restlichem Öl 6 min braten, würzen.","Bowl: Feldsalat, Quinoa, Kürbis, Hähnchen; Zitronensaft, Kürbiskerne und Granatapfel darüber."]},
  {id:"r13",n:"Linsennudeln mit Thunfisch-Tomatensoße und Spinat",k:"Fisch",t:20,
-  z:[["linsennudeln",175],["thunfisch",280],["passata",300],["spinat",200],["zwiebel",60],["knoblauch",8],["olivenoel",7],["mandarine",140]],
+  z:[["linsennudeln",150],["thunfisch",240],["passata",255],["spinat",170],["zwiebel",50],["knoblauch",7],["olivenoel",6],["mandarine",120]],
   s:["Linsennudeln kochen.","Zwiebel und Knoblauch in Öl anschwitzen, Passata und gefrorenen Spinat dazu, 8 min köcheln.","Thunfisch abtropfen, in die Soße geben, nur erwärmen; mit Chili, Salz würzen.","Mit den Nudeln mischen. Mandarinen als Nachtisch."]},
  {id:"r14",n:"Krautpfanne mit Rinderhack und Buchweizen",k:"Fleisch",t:25,
-  z:[["rinderhack",350],["buchweizen",150],["weisskohl",350],["moehren",100],["zwiebel",60],["rapsoel",8],["tamari",15],["orange",150]],
+  z:[["rinderhack",300],["buchweizen",130],["weisskohl",300],["moehren",85],["zwiebel",50],["rapsoel",7],["tamari",13],["orange",130]],
   s:["Buchweizen abspülen, mit doppelter Menge Wasser 12 min köcheln, quellen lassen.","Kohl in feine Streifen, Möhren raspeln, Zwiebel würfeln.","Hack in Öl krümelig braten, Zwiebel und Kohl dazu, 8–10 min braten, bis der Kohl weich ist.","Möhren, Kümmel, Paprika, Tamari dazu, Buchweizen unterheben. Orange als Nachtisch."]},
  {id:"r15",n:"Tempeh-Hirse-Pfanne mit Lauch und Edamame",k:"Vegan",t:25,
-  z:[["tempeh",200],["hirse",130],["edamame",200],["lauch",150],["moehren",100],["rapsoel",7],["tamari",20],["ingwer",10],["orange",150]],
+  z:[["tempeh",170],["hirse",110],["edamame",170],["lauch",130],["moehren",85],["rapsoel",6],["tamari",15],["ingwer",8],["orange",130]],
   s:["Hirse heiß abspülen, mit doppelter Menge Wasser 10 min köcheln, 10 min quellen.","Tempeh würfeln, in Öl 5 min braten.","Lauch, Möhren und Ingwer dazu, 4 min braten, Edamame (gefroren) 3 min mitgaren.","Hirse und Tamari unterheben.","Orange als Nachtisch."]},
  {id:"r16",n:"Ofen-Pute mit Süßkartoffeln und Rosenkohl",k:"Fleisch",t:30,
-  z:[["pute",400],["suesskartoffel",550],["rosenkohl",250],["rapsoel",9],["granatapfel",150]],
+  z:[["pute",340],["suesskartoffel",470],["rosenkohl",210],["rapsoel",8],["granatapfel",130]],
   s:["Ofen auf 220 °C. Süßkartoffeln in Spalten, Rosenkohl halbieren, mit Öl und Salz 15 min backen.","Pute würzen (Paprika, Thymian), auf das Blech legen, 15 min mitbacken (Kerntemperatur 72 °C).","Granatapfelkerne als Nachtisch."]},
  {id:"r17",n:"Shakshuka mit Kichererbsen und Polenta",k:"Vegetarisch",t:25,
-  z:[["eier",240],["kichererbsen",240],["passata",400],["spinat",100],["zwiebel",80],["knoblauch",8],["polenta",130],["olivenoel",8],["orange",150]],
+  z:[["eier",205],["kichererbsen",205],["passata",340],["spinat",85],["zwiebel",70],["knoblauch",7],["polenta",110],["olivenoel",7],["orange",130]],
   s:["Polenta in 400 ml kochendes Salzwasser rühren, 5 min quellen lassen (Instant) bzw. nach Packung.","Zwiebel und Knoblauch in Öl anschwitzen, Kreuzkümmel und Paprika kurz mitrösten.","Passata, Kichererbsen und Spinat dazu, 5 min köcheln.","4 Mulden machen, Eier hineinschlagen, Deckel drauf, 6–8 min stocken lassen.","Mit Polenta servieren. Orange als Nachtisch."]},
  {id:"r18",n:"Rote-Linsen-Dal mit Pastinaken und Reis",k:"Vegan",t:25,
-  z:[["linsenrot",130],["pastinake",200],["tofu",200],["spinat",150],["passata",200],["zwiebel",60],["ingwer",10],["reis",90],["rapsoel",7],["sonnenblumenkerne",20]],
+  z:[["linsenrot",110],["pastinake",170],["tofu",170],["spinat",130],["passata",170],["zwiebel",50],["ingwer",8],["reis",75],["rapsoel",6],["sonnenblumenkerne",15]],
   s:["Reis kochen.","Zwiebel, Ingwer, Pastinaken (gewürfelt) in Öl anschwitzen, Curry und Kreuzkümmel 30 s mitrösten.","Linsen, Passata und 400 ml Brühe dazu, 12–15 min köcheln, bis die Linsen zerfallen.","Tofu würfeln und mit dem Spinat die letzten 4 min mitgaren.","Mit Reis und Sonnenblumenkernen servieren."]}
 ];
 // Fruehstueck gegen 10 Uhr (klein, ohne Kochen)
 const FR = [
- {id:"f1",n:"Soja-Joghurt mit Beeren und Leinsamen",k:"Frühstück",t:5,z:[["sojaj",300],["beeren",150],["leinsamen",15]],
+ {id:"f1",n:"Soja-Joghurt mit Beeren und Leinsamen",k:"Frühstück",t:5,z:[["sojaj",255],["beeren",130],["leinsamen",13]],
   s:["TK-Beeren am Vorabend in einer Dose in den Kühlschrank stellen (oder kurz in der Mikrowelle antauen).","Soja-Joghurt in eine Schale, Beeren und geschroteten Leinsamen darauf."]},
- {id:"f2",n:"Soja-Joghurt mit Mandarinen und Kürbiskernen",k:"Frühstück",t:5,z:[["sojaj",300],["mandarine",140],["kuerbiskerne",20]],
+ {id:"f2",n:"Soja-Joghurt mit Mandarinen und Kürbiskernen",k:"Frühstück",t:5,z:[["sojaj",255],["mandarine",120],["kuerbiskerne",15]],
   s:["Mandarinen schälen und in Stücke teilen.","Mit Soja-Joghurt in eine Schale geben, Kürbiskerne darüberstreuen."]},
- {id:"f3",n:"Soja-Joghurt mit Granatapfel und Walnüssen",k:"Frühstück",t:5,z:[["sojaj",300],["granatapfel",100],["walnuesse",15]],
+ {id:"f3",n:"Soja-Joghurt mit Granatapfel und Walnüssen",k:"Frühstück",t:5,z:[["sojaj",255],["granatapfel",85],["walnuesse",13]],
   s:["Granatapfelkerne auslösen (Rest im Kühlschrank 3–4 Tage haltbar).","Walnüsse grob brechen, mit den Kernen auf den Soja-Joghurt geben."]},
- {id:"f4",n:"Soja-Joghurt mit Orange und Sonnenblumenkernen",k:"Frühstück",t:5,z:[["sojaj",300],["orange",150],["sonnenblumenkerne",15]],
+ {id:"f4",n:"Soja-Joghurt mit Orange und Sonnenblumenkernen",k:"Frühstück",t:5,z:[["sojaj",255],["orange",130],["sonnenblumenkerne",13]],
   s:["Orange filetieren oder würfeln.","Mit Soja-Joghurt und Sonnenblumenkernen in eine Schale geben."]}
+];
+// Shake (fest) und Zwischenmahlzeiten
+const SHAKE={id:"sh",n:"Soja-Ei-Proteinshake",k:"Shake",t:2,z:[["shakepulver",30]],
+  s:["30 g Pulver mit 300 ml kaltem Wasser in den Shaker geben.","Kräftig schütteln, sofort trinken."]};
+const ZW = [
+ {id:"z1",n:"Instant-Reispudding Erdbeere",k:"Zwischenmahlzeit",t:5,z:[["reispudding",60]],
+  s:["Pulver nach Packungsangabe mit heißem Wasser anrühren.","Kurz quellen lassen, umrühren, essen."]},
+ {id:"z2",n:"Sojadrink mit Mandarinen",k:"Zwischenmahlzeit",t:2,z:[["sojad",300],["mandarine",140]],
+  s:["Sojadrink (mit Calcium) ins Glas, gut gekühlt oder kurz erwärmt.","Mandarinen dazu. Deckt viel Calcium und etwas B12."]},
+ {id:"z3",n:"Orange mit Kürbiskernen",k:"Zwischenmahlzeit",t:3,z:[["orange",200],["kuerbiskerne",25]],
+  s:["Orange schälen oder in Spalten schneiden.","Mit Kürbiskernen essen. Deckt Vitamin C, Magnesium und Zink."]},
+ {id:"z4",n:"Edamame mit Tamari",k:"Zwischenmahlzeit",t:6,z:[["edamame",150],["tamari",8]],
+  s:["Edamame (TK) 4–5 min in kochendem Wasser garen oder in der Mikrowelle erhitzen.","Abgießen, mit Tamari und etwas Salz würzen. Deckt Folat und Eisen."]}
 ];
 // 14-Tage-Rotation: je Tag [Mahlzeit 1, Mahlzeit 2]
 const ROT = [["r1","r5"],["r2","r9"],["r7","r6"],["r12","r11"],["r8","r15"],["r3","r14"],["r10","r18"],
@@ -401,15 +424,16 @@ const START="2026-12-14",END="2027-01-29";
 const DAYS=[];for(let k=START;k<=END;k=addD(k,1))DAYS.push(k);
 const N=DAYS.length,COLS=8,ROWS=Math.ceil((N+1)/COLS),TILES=COLS*ROWS;
 const ORDER=(()=>{const a=[...Array(TILES).keys()];let s=20261214;for(let i=a.length-1;i>0;i--){s=(s*1103515245+12345)%2147483648;const j=s%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a})();
-const ALL=[...FR,...REC];const RB=Object.fromEntries(ALL.map(r=>[r.id,r]));
+const ALL=[...FR,...REC,SHAKE,...ZW];const RB=Object.fromEntries(ALL.map(r=>[r.id,r]));
 const NUT={};for(const r of ALL){const t=Array(15).fill(0);for(const [i,g] of r.z)ING[i].v.forEach((x,k)=>t[k]+=x*g/100);NUT[r.id]=t}
 const TGT={kcal:2871,P:220,C:310,F:75};
 const MIC=[["Ballaststoffe",4,"g",30,30],["Vitamin C",5,"mg",110,95],["Eisen",6,"mg",11,15],["Calcium",7,"mg",1000,1000],["Magnesium",8,"mg",350,300],["Kalium",9,"mg",4000,4000],["Zink",10,"mg",14,8],["Folat",11,"µg",300,300],["Vitamin A",12,"µg",850,700],["Vitamin B12",13,"µg",4,4]];
-const CATS={og:"Obst & Gemüse",ff:"Fleisch",kr:"Kühlregal",tk:"Tiefkühl",tr:"Trockenwaren & Konserven",ow:"Öl, Soßen & Würze"};
-const CATORD=["og","ff","kr","tk","tr","ow"];
+const CATS={su:"Deine Produkte (Vorrat prüfen)",og:"Obst & Gemüse",ff:"Fleisch",kr:"Kühlregal",tk:"Tiefkühl",tr:"Trockenwaren & Konserven",ow:"Öl, Soßen & Würze"};
+const CATORD=["og","ff","kr","tk","tr","ow","su"];
 
-const DEF=()=>({v:2,done:{},swaps:{},fr:{},shop:{},weights:[],set:{days:[1,3,5],tshop:"17:30",tm0:"10:00",tsup:"10:00",late:[1],tm1:"13:00",tm2:"19:00",sex:"m"}});
-const merge=o=>{const d=DEF();o=o||{};const set={...d.set,...(o.set||{})};if((o.v||1)<2){set.days=[...new Set([...(set.days||[]),1])];set.tm0=set.tm0||"10:00"}return {...d,...o,v:2,set,fr:o.fr||{},done:o.done||{},swaps:o.swaps||{},shop:o.shop||{},weights:o.weights||[]}};
+const DEF=()=>({v:3,done:{},swaps:{},fr:{},zw:{},shop:{},weights:[],set:{days:[1,3,5],tshop:"17:30",tm0:"10:00",tsup:"10:00",late:[1],tm1:"13:00",tz:"16:00",ts:"17:30",tm2:"19:30",pud:[1,3,5,0],pudg:60,sex:"m"}});
+const merge=o=>{const d=DEF();o=o||{};const set={...d.set,...(o.set||{})};if((o.v||1)<2){set.days=[...new Set([...(set.days||[]),1])];set.tm0=set.tm0||"10:00"}const done=o.done||{};if((o.v||1)<3){for(const k in done){const x={...done[k]};if("m2" in x){x.m4=x.m2;delete x.m2}done[k]=x}}
+ return {...d,...o,v:3,set,done,zw:o.zw||{},fr:o.fr||{},swaps:o.swaps||{},shop:o.shop||{},weights:o.weights||[]}};
 let S=DEF();try{const c=localStorage.getItem("ep_state_v1");if(c)S=merge(JSON.parse(c))}catch(e){}
 let docRef=null,loaded=false,pend=false,tmr=null;
 const sync=t=>{$("#sync").textContent=t};
@@ -420,19 +444,22 @@ sync("Auf diesem iPhone gespeichert");
 
 const meals=k=>S.swaps[k]||ROT[DAYS.indexOf(k)%ROT.length];
 const brk=k=>S.fr[k]||FR[DAYS.indexOf(k)%FR.length].id;
-const allM=k=>[brk(k),...meals(k)];
+const zwDef=k=>{if(S.set.pud.includes(parse(k).getDay()))return "z1";let n=0;for(const x of DAYS){if(x===k)break;if(!S.set.pud.includes(parse(x).getDay()))n++}return ["z2","z3","z4"][n%3]};
+const zw=k=>S.zw[k]||zwDef(k);
+const allM=k=>{const [a,b]=meals(k);return [brk(k),a,zw(k),"sh",b]};
+function applyPud(){const g=Math.max(10,Math.min(200,+S.set.pudg||60));RB.z1.z=[["reispudding",g]];const t=Array(15).fill(0);for(const [i,x] of RB.z1.z)ING[i].v.forEach((v,j)=>t[j]+=v*x/100);NUT.z1=t}
 const isShopDay=k=>S.set.days.includes(parse(k).getDay());
 const isLate=k=>(S.set.late||[]).includes(parse(k).getDay());
-const SN=["Frühstück","Mittag","Abend"];
+const SN=["Frühstück","Mittag","Zwischenmahlzeit","Shake","Abend"];
 function trips(){const st=[];for(let k=addD(START,-7);k<=END;k=addD(k,1))if(isShopDay(k))st.push({k,i:isLate(k)?2:0});
  if(!st.length)st.push({k:START,i:0});
  const pos=(k,i)=>k+"#"+i,out=[];
  st.forEach((s,n)=>{const nx=st[n+1],a=pos(s.k,s.i),b=nx?pos(nx.k,nx.i):"~";const slots=[];
-  for(const k of DAYS)for(let i=0;i<3;i++){const p=pos(k,i);if(p>=a&&p<b)slots.push({k,i})}
+  for(const k of DAYS)for(let i=0;i<5;i++){const p=pos(k,i);if(p>=a&&p<b)slots.push({k,i})}
   if(slots.length)out.push({date:s.k,slots,days:[...new Set(slots.map(x=>x.k))]})});
  return out}
-const span=t=>{const f=t.slots[0],l=t.slots[t.slots.length-1];if(f.k===l.k)return `${fmt(f.k)} (${t.slots.map(x=>SN[x.i]).join(", ")})`;return `${fmt(f.k)}${f.i?" ab "+SN[f.i]:""} – ${fmt(l.k)}${l.i<2?" bis "+SN[l.i]:""}`};
-const isDone=k=>{const d=S.done[k]||{};return !!(d.vd&&d.cr&&d.m0&&d.m1&&d.m2&&(!isShopDay(k)||d.shop))};
+const span=t=>{const f=t.slots[0],l=t.slots[t.slots.length-1];if(f.k===l.k)return `${fmt(f.k)} (${t.slots.map(x=>SN[x.i]).join(", ")})`;return `${fmt(f.k)}${f.i?" ab "+SN[f.i]:""} – ${fmt(l.k)}${l.i<4?" bis "+SN[l.i]:""}`};
+const isDone=k=>{const d=S.done[k]||{};return !!(d.vd&&d.cr&&d.m0&&d.m1&&d.m2&&d.m3&&d.m4&&(!isShopDay(k)||d.shop))};
 function dayNut(k){const t=Array(15).fill(0);allM(k).forEach(id=>NUT[id].forEach((x,i)=>t[i]+=x));return t}
 function amt(id,g){const I=ING[id];if(I.pc){const n=Math.ceil(g/I.pc-0.15);return `${Math.max(1,n)} Stück`}
  let r=g<100?Math.ceil(g/10)*10:Math.ceil(g/50)*50;return r>=1000?(r/1000).toLocaleString("de-DE")+" kg":r+" g"}
@@ -440,7 +467,7 @@ function amt(id,g){const I=ING[id];if(I.pc){const n=Math.ceil(g/I.pc-0.15);retur
 function plate(r,sz){const dess=new Set(["orange","mandarine","beeren","granatapfel","sojaj","leinsamen"]),skip=new Set(["rapsoel","olivenoel","knoblauch","ingwer","zitrone","maisstaerke","tamari","senf"]);
  let main=r.z.filter(([i])=>!dess.has(i)&&!skip.has(i)),de=r.z.filter(([i])=>dess.has(i));if(!main.length){main=de;de=[]}
  const tot=main.reduce((s,[,g])=>s+Math.sqrt(g),0);let a=-Math.PI/2,p="";
- for(const [i,g] of main){const da=Math.sqrt(g)/tot*Math.PI*2,a2=a+da,R=36,x1=50+R*Math.cos(a),y1=50+R*Math.sin(a),x2=50+R*Math.cos(a2),y2=50+R*Math.sin(a2);
+ for(const [i,g] of main){const da=Math.sqrt(g)/tot*Math.PI*2,a2=a+da,R=36;if(main.length===1){p+=`<circle cx="50" cy="50" r="${R}" fill="${ING[i].col}" stroke="var(--line)"><title>${esc(ING[i].n)}</title></circle>`;for(let j=0;j<7;j++)p+=`<circle cx="${(50+18*Math.cos(j)).toFixed(1)}" cy="${(50+18*Math.sin(j*1.7)).toFixed(1)}" r="1.6" fill="#0000001a"/>`;continue}const x1=50+R*Math.cos(a),y1=50+R*Math.sin(a),x2=50+R*Math.cos(a2),y2=50+R*Math.sin(a2);
   p+=`<path d="M50 50L${x1.toFixed(2)} ${y1.toFixed(2)}A${R} ${R} 0 ${da>Math.PI?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z" fill="${ING[i].col}" stroke="var(--plate)" stroke-width="1.6"><title>${esc(ING[i].n)}</title></path>`;
   const am=(a+a2)/2;for(let j=0;j<Math.min(4,Math.round(da*3));j++){const rr=14+((j*7)%18),aa=a+da*(j+.5)/Math.max(1,Math.round(da*3));p+=`<circle cx="${(50+rr*Math.cos(aa)).toFixed(1)}" cy="${(50+rr*Math.sin(aa)).toFixed(1)}" r="1.4" fill="#0000001a"/>`}a=a2}
  let b="";if(de.length){b=`<circle cx="86" cy="86" r="13" fill="var(--plate)" stroke="#0002"/>`;de.forEach(([i],j)=>{b+=`<circle cx="86" cy="86" r="${10-j*3.2}" fill="${ING[i].col}"/>`})}
@@ -456,9 +483,9 @@ function rHeute(){const k=cur,d=S.done[k]||{},[a,b]=meals(k),idx=DAYS.indexOf(k)
  const tp=trips().find(t=>t.date===k);
  $("#dbanner").innerHTML=tp?`<div class="banner"><b>Einkaufstag.</b> Einkauf für ${span(tp)}${isLate(k)?" (Frühstück und Mittag heute aus dem letzten Einkauf)":""}. <a href="#einkauf" data-trip="${tp.date}">Liste öffnen</a><div class="row2" style="margin-top:10px"><button class="chk ${d.shop?"done":""}" data-t="shop">${d.shop?"Einkauf erledigt":"Einkauf als erledigt markieren"}</button></div></div>`:(isDone(k)?`<div class="banner" style="border-color:var(--g)"><b>Tag geschafft.</b> Puzzleteil freigelegt.</div>`:"");
  $("#dsup").innerHTML=`<h3>Täglich wichtig · ${S.set.tsup}</h3><button class="chk ${d.vd?"done":""}" data-t="vd">${d.vd?"Vitamin D genommen":"Vitamin D nehmen"}</button><button class="chk ${d.cr?"done":""}" data-t="cr">${d.cr?"Creatin genommen":"Creatin nehmen"}</button>`;
- const lab=["Frühstück · "+S.set.tm0,"Mahlzeit 1 · "+S.set.tm1,"Mahlzeit 2 · "+S.set.tm2];
+ const lab=["Frühstück · "+S.set.tm0,"Mittag · "+S.set.tm1,"Zwischenmahlzeit · "+S.set.tz,"Shake · "+S.set.ts,"Abend · "+S.set.tm2];
  $("#dmeals").innerHTML=allM(k).map((id,i)=>{const r=RB[id],n=NUT[id],m="m"+i;
-  return `<article class="meal">${plate(r,150)}<div><span class="tag">${lab[i]}</span><span class="tag">${r.k}</span><span class="tag">${r.t} min</span><h3>${esc(r.n)}</h3>
+  return `<article class="meal">${plate(r,150)}<div><span class="tag">${lab[i]}</span>${["Fleisch","Fisch","Vegetarisch","Vegan"].includes(r.k)?`<span class="tag">${r.k}</span>`:""}<span class="tag">${r.t} min</span><h3>${esc(r.n)}</h3>
   <div class="macros"><span><b>${Math.round(n[0])}</b> kcal</span><span><b>${Math.round(n[1])} g</b> Protein</span><span><b>${Math.round(n[2])} g</b> KH</span><span><b>${Math.round(n[3])} g</b> Fett</span></div>
   <div class="row2"><button class="btn" data-r="${id}">Rezept &amp; Zubereitung</button><button class="chk ${d[m]?"done":""}" data-t="${m}">${d[m]?"Gegessen":"Als gegessen markieren"}</button></div></div></article>`}).join("");
  const t=dayNut(k);$("#dmac").innerHTML=macroBars(t);$("#dmic").innerHTML=micBars(t)}
@@ -470,8 +497,10 @@ function rWoche(){const w0=addD(START,wk*7),ds=[...Array(7)].map((_,i)=>addD(w0,
  const fopts=sel=>FR.map(r=>`<option value="${r.id}" ${r.id===sel?"selected":""}>${esc(r.n)}</option>`).join("");
  $("#wgrid").innerHTML=ds.map(k=>{const [a,b]=meals(k),t=dayNut(k);return `<div class="wd ${isDone(k)?"isdone":""}"><h3>${fmt(k)}</h3>${isShopDay(k)?'<span class="shop">Einkaufstag</span>':""}
   <label class="small mut" for="s0${k}">Frühstück</label><select id="s0${k}" data-fd="${k}">${fopts(brk(k))}</select>
-  <label class="small mut" for="s1${k}">Mahlzeit 1</label><select id="s1${k}" data-d="${k}" data-i="0">${opts(a)}</select>
-  <label class="small mut" for="s2${k}">Mahlzeit 2</label><select id="s2${k}" data-d="${k}" data-i="1">${opts(b)}</select>
+  <label class="small mut" for="s1${k}">Mittag</label><select id="s1${k}" data-d="${k}" data-i="0">${opts(a)}</select>
+  <label class="small mut" for="sz${k}">Zwischenmahlzeit</label><select id="sz${k}" data-zd="${k}">${ZW.map(r=>`<option value="${r.id}" ${r.id===zw(k)?"selected":""}>${esc(r.n)}</option>`).join("")}</select>
+  <span class="small mut">Shake: 30 g + 300 ml Wasser</span>
+  <label class="small mut" for="s2${k}">Abend</label><select id="s2${k}" data-d="${k}" data-i="1">${opts(b)}</select>
   <span class="k">${Math.round(t[0])} kcal · ${Math.round(t[1])} g P · ${Math.round(t[2])} g KH · ${Math.round(t[3])} g F</span>
   <button class="btn" data-go="${k}">Tag öffnen</button></div>`}).join("");
  const s=Array(15).fill(0);ds.forEach(k=>dayNut(k).forEach((x,i)=>s[i]+=x/ds.length));
@@ -492,7 +521,7 @@ function listText(){const t=trips().find(x=>x.date===trip),items=tripItems(t);
  return `Einkauf ${fmt(t.date)}\n`+CATORD.map(c=>{const its=Object.entries(items).filter(([i])=>ING[i].c===c);return its.length?`\n${CATS[c]}\n`+its.map(([i,o])=>`- ${ING[i].n}: ${amt(i,o.g)}`).join("\n"):""}).join("\n")}
 
 let filt="Alle";
-function rRezepte(){const ks=["Alle","Frühstück","Fleisch","Fisch","Vegetarisch","Vegan"];
+function rRezepte(){const ks=["Alle","Frühstück","Zwischenmahlzeit","Shake","Fleisch","Fisch","Vegetarisch","Vegan"];
  $("#filters").innerHTML=ks.map(k=>`<button aria-pressed="${k===filt}" data-f="${k}">${k}</button>`).join("");
  $("#rgrid").innerHTML=ALL.filter(r=>filt==="Alle"||r.k===filt).map(r=>{const n=NUT[r.id];return `<button class="rc" data-r="${r.id}">${plate(r,84)}<span><b>${esc(r.n)}</b><span>${r.k} · ${r.t} min · ${Math.round(n[0])} kcal · ${Math.round(n[1])} g Protein</span></span></button>`}).join("")}
 function openRec(id){const r=RB[id],n=NUT[id];
@@ -539,14 +568,14 @@ const wro=new ResizeObserver(drawW);wro.observe($("#wfig"));
 
 function rSet(){$("#sdays").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-sd="${d}" ${S.set.days.includes(d)?"checked":""}>${WD[d]}</label>`).join("");
  $("#ldays").innerHTML=S.set.days.slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>`<label><input type="checkbox" data-ld="${d}" ${(S.set.late||[]).includes(d)?"checked":""}>${WD[d]}</label>`).join("");
- $("#tshop").value=S.set.tshop;$("#tsup").value=S.set.tsup;$("#tm0").value=S.set.tm0;$("#tm1").value=S.set.tm1;$("#tm2").value=S.set.tm2;$("#sex").value=S.set.sex;$("#icstext").value=ics()}
+ $("#tshop").value=S.set.tshop;$("#tsup").value=S.set.tsup;$("#tm0").value=S.set.tm0;$("#tz").value=S.set.tz;$("#ts").value=S.set.ts;$("#pudg").value=S.set.pudg;$("#pdays").innerHTML=[1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" data-pd="${d}" ${S.set.pud.includes(d)?"checked":""}>${WD[d]}</label>`).join("");$("#tm1").value=S.set.tm1;$("#tm2").value=S.set.tm2;$("#sex").value=S.set.sex;$("#icstext").value=ics()}
 function ics(){const f=s=>String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
  const fold=l=>{let o="",i=0;while(l.length-i>73){o+=l.slice(i,i+73)+"\r\n ";i+=73}return o+l.slice(i)};
  const dt=(k,hm,minus=0)=>{const [h,m]=hm.split(":").map(Number),d=parse(k);d.setHours(h,m-minus,0,0);return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`};
  const stamp=dt(key(new Date()),"00:00");const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Essensplan Winter//DE","CALSCALE:GREGORIAN","X-WR-CALNAME:Essensplan"];
  const ev=(uid,start,dur,sum,desc,alarm)=>{L.push("BEGIN:VEVENT",`UID:${uid}@essensplan`,`DTSTAMP:${stamp}`,`DTSTART:${start}`,`DURATION:${dur}`,`SUMMARY:${f(sum)}`,`DESCRIPTION:${f(desc)}`,"BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${f(sum)}`,`TRIGGER:${alarm}`,"END:VALARM","END:VEVENT")};
  const T=trips();const keep=trip;for(const t of T){trip=t.date;ev("shop-"+t.date,dt(t.date,S.set.tshop),"PT45M",`Einkauf Rewe/Edeka (für ${t.days.length} Tage)`,listText(),"-PT30M")}trip=keep;
- for(const k of DAYS){ev(`supp-${k}`,dt(k,S.set.tsup),"PT5M","Vitamin D + Creatin nehmen","Täglicher Pflichtpunkt im Essensplan.","PT0M");allM(k).forEach((id,i)=>{const r=RB[id],tm=[S.set.tm0,S.set.tm1,S.set.tm2][i];ev(`cook-${k}-${i}`,dt(k,tm,r.t),`PT${r.t}M`,(i?"Kochen: ":"Frühstück: ")+r.n,`${r.t} min · `+r.z.map(([z,g])=>`${ING[z].n} ${g} g`).join(", "),"PT0M")})}
+ for(const k of DAYS){ev(`supp-${k}`,dt(k,S.set.tsup),"PT5M","Vitamin D + Creatin nehmen","Täglicher Pflichtpunkt im Essensplan.","PT0M");allM(k).forEach((id,i)=>{const r=RB[id],tm=[S.set.tm0,S.set.tm1,S.set.tz,S.set.ts,S.set.tm2][i];ev(`cook-${k}-${i}`,dt(k,tm,r.t),`PT${r.t}M`,(["Frühstück: ","Kochen: ","Snack: ","Shake: ","Kochen: "][i])+r.n,`${r.t} min · `+r.z.map(([z,g])=>`${ING[z].n} ${g} g`).join(", "),"PT0M")})}
  L.push("END:VCALENDAR");return L.map(fold).join("\r\n")}
 
 let chimeCtx=null;function chime(){try{chimeCtx=chimeCtx||new (window.AudioContext||window.webkitAudioContext)();const c=chimeCtx;[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(0,c.currentTime+i*.12);g.gain.linearRampToValueAtTime(.18,c.currentTime+i*.12+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.12+.6);o.connect(g).connect(c.destination);o.start(c.currentTime+i*.12);o.stop(c.currentTime+i*.12+.7)})}catch(e){}}
@@ -558,7 +587,7 @@ const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clea
 
 const VIEWS=["heute","woche","einkauf","rezepte","fortschritt","einstellungen"];
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"heute";
-function render(){const v=view();VIEWS.forEach(x=>{$("#v-"+x).classList.toggle("on",x===v);document.querySelector(`nav a[href="#${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
+function render(){applyPud();const v=view();VIEWS.forEach(x=>{$("#v-"+x).classList.toggle("on",x===v);document.querySelector(`nav a[href="#${x}"]`).setAttribute("aria-current",x===v?"page":"false")});
  ({heute:rHeute,woche:rWoche,einkauf:rEinkauf,rezepte:rRezepte,fortschritt:rFort,einstellungen:rSet})[v]()}
 addEventListener("hashchange",render);
 
@@ -585,10 +614,12 @@ document.addEventListener("change",e=>{const el=e.target,ds=el.dataset;
  if(ds.fd){S.fr[ds.fd]=el.value;save();render()}
  else if(ds.d){const k=ds.d,m=[...meals(k)];m[+ds.i]=el.value;S.swaps[k]=m;save();render()}
  else if(ds.si){S.shop[trip]={...(S.shop[trip]||{}),[ds.si]:el.checked};save();el.closest(".item").classList.toggle("got",el.checked)}
+ else if(ds.zd){S.zw[ds.zd]=el.value;save();render()}
+ else if(ds.pd!==undefined){const d=+ds.pd;S.set.pud=el.checked?[...new Set([...S.set.pud,d])]:S.set.pud.filter(x=>x!==d);save();render()}
  else if(ds.ld!==undefined){const d=+ds.ld,l=S.set.late||[];S.set.late=el.checked?[...new Set([...l,d])]:l.filter(x=>x!==d);save();render()}
  else if(ds.sd!==undefined){const d=+ds.sd;S.set.days=el.checked?[...new Set([...S.set.days,d])]:S.set.days.filter(x=>x!==d);save();render()}
  else if(el.id==="bfile"&&el.files[0]){el.files[0].text().then(x=>{try{S=merge(JSON.parse(x));save();render();toast("Sicherung wiederhergestellt")}catch(e){toast("Datei ungültig")}});el.value=""}
- else if(["tshop","tsup","tm0","tm1","tm2","sex"].includes(el.id)){S.set[el.id]=el.value;save();render()}
+ else if(["tshop","tsup","tm0","tm1","tz","ts","tm2","sex","pudg"].includes(el.id)){S.set[el.id]=el.value;save();render()}
 });
 {const t=key(new Date());if(t>START)wk=Math.min(6,Math.floor(DAYS.indexOf(t>END?END:t)/7))}
 render();
